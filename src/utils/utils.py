@@ -1,17 +1,13 @@
-from pathlib import Path
 from datetime import datetime, timezone
+from uuid import uuid4
 
-def data_path() -> Path:
-    """TODO: resolve data.json path in user home or from env variable."""
-    raise NotImplementedError("TODO: implement data_path")
-
-def atomic_write(path: Path, text: str) -> None:
-    """TODO: write to a temp file then atomically replace target."""
-    raise NotImplementedError("TODO: implement atomic_write")
 
 def generate_id(prefix: str) -> str:
-    """TODO: generate a short unique id with the given prefix, e.g., 'c_' or 'n_'."""
-    raise NotImplementedError("TODO: implement generate_id")
+    """Generate a short unique identifier with the provided prefix."""
+    clean_prefix = prefix or ""
+    slug = uuid4().hex[:10]
+    return f"{clean_prefix}{slug}"
+
 
 def now() -> str:
     return datetime.now(timezone.utc).isoformat()

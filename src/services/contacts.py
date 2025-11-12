@@ -3,8 +3,9 @@ from models import Contact
 
 class ContactService:
     def __init__(self, storage):
+        self.storage = storage
         """TODO: keep reference to storage and prepare any indices."""
-        raise NotImplementedError("TODO: implement ContactService.__init__")
+        # raise NotImplementedError("TODO: implement ContactService.__init__")
 
     def add(self, name: str, address: Optional[str] = None,
             phones: Optional[List[str]] = None, emails: Optional[List[str]] = None,

@@ -59,11 +59,9 @@ class ContactServiceTests(unittest.TestCase):
             mocked_now.return_value = "2024-01-01T00:00:00Z"
             contact = self.service.add(name="Charlie", phones=["+380501234567"])
             mocked_now.return_value = "2024-01-02T00:00:00Z"
-            updated = self.service.edit(
-                contact.id,
-                address="  Baker St  ",
-                phones=["  +380507778899  "],
-            )
+            contact.address = "  Baker St  "
+            contact.phones = ["  +380507778899  "]
+            updated = self.service.edit(contact)
         self.assertEqual(updated.address, "Baker St")
         self.assertEqual(updated.phones, ["+380507778899"])
         self.assertEqual(updated.updated_at, "2024-01-02T00:00:00Z")
@@ -71,12 +69,13 @@ class ContactServiceTests(unittest.TestCase):
     def test_edit_rejects_no_changes(self):
         contact = self.service.add(name="Dana", phones=["+111"])
         with self.assertRaises(ValueError):
-            self.service.edit(contact.id, phones=[" +111 "])
+            self.service.edit(contact)
 
     def test_edit_detects_corrupted_storage(self):
         contact = self.service.add(name="Evan")
         self.storage.payload["contacts"][0]["phones"] = "oops"
+        contact.phones = ["+222"]
         with self.assertRaises(ValueError):
-            self.service.edit(contact.id, phones=["+222"])
+            self.service.edit(contact)
 if __name__ == "__main__":
     unittest.main()

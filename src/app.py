@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from dataclasses import asdict
 from pathlib import Path
 from typing import Optional
 
@@ -40,57 +39,6 @@ def _prompt_sequence(message: str) -> Optional[list[str]]:
     return cleaned if cleaned else []
 
 
-def _handle_add(console: Console, service: ContactService) -> None:
-    name = _prompt("Name: ", required=True)
-    address = _prompt("Address (optional): ")
-    birthday = _prompt("Birthday YYYY-MM-DD (optional): ")
-    phones = _prompt_sequence("Phones (comma-separated, blank=skip): ")
-    emails = _prompt_sequence("Emails (comma-separated, blank=skip): ")
-
-    contact = service.add(
-        name=name or "",
-        address=address,
-        birthday=birthday,
-        phones=phones,
-        emails=emails,
-    )
-    console.print("[bold green]Contact created successfully[/]")
-    console.print(asdict(contact))
-
-
-def _handle_edit(console: Console, service: ContactService) -> None:
-    ident = _prompt("Identifier (id or unique name): ", required=True)
-    fields: dict[str, object] = {}
-
-    name = _prompt("New name (blank=skip): ")
-    if name:
-        fields["name"] = name
-
-    address = _prompt("New address (blank=skip): ")
-    if address is not None:
-        fields["address"] = address
-
-    birthday = _prompt("New birthday YYYY-MM-DD (blank=skip): ")
-    if birthday is not None:
-        fields["birthday"] = birthday
-
-    phones = _prompt_sequence("New phones (comma-separated, blank=skip): ")
-    if phones is not None:
-        fields["phones"] = phones
-
-    emails = _prompt_sequence("New emails (comma-separated, blank=skip): ")
-    if emails is not None:
-        fields["emails"] = emails
-
-    if not fields:
-        console.print("[bold yellow]No updates provided.[/]")
-        return
-
-    contact = service.edit(ident or "", **fields)
-    console.print("[bold green]Contact updated successfully[/]")
-    console.print(asdict(contact))
-
-
 def run_cli(console: Console, contact_service: ContactService) -> None:
     console.print("[bold cyan]Available commands: add, edit, exit[/]")
     while True:
@@ -100,9 +48,9 @@ def run_cli(console: Console, contact_service: ContactService) -> None:
         cmd = command.lower()
         try:
             if cmd == "add":
-                _handle_add(console, contact_service)
+                contact_service.handle_add(console, _prompt, _prompt_sequence)
             elif cmd == "edit":
-                _handle_edit(console, contact_service)
+                contact_service.handle_edit(console, _prompt, _prompt_sequence)
             elif cmd == "exit":
                 console.print("[bold cyan]Bye![/]")
                 break

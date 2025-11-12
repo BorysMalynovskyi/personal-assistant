@@ -40,7 +40,7 @@ def _prompt_sequence(message: str) -> Optional[list[str]]:
 
 
 def run_cli(console: Console, contact_service: ContactService) -> None:
-    console.print("[bold cyan]Available commands: add, edit, exit[/]")
+    console.print("[bold cyan]Available commands: add, edit, delete, exit[/]")
     while True:
         command = _prompt("Command: ")
         if not command:
@@ -51,7 +51,9 @@ def run_cli(console: Console, contact_service: ContactService) -> None:
                 contact_service.handle_add(console, _prompt, _prompt_sequence)
             elif cmd == "edit":
                 contact_service.handle_edit(console, _prompt, _prompt_sequence)
-            elif cmd == "exit":
+            elif cmd == "delete":
+                contact_service.handle_delete(console, _prompt)
+            elif cmd in ["close", "exit"]:
                 console.print("[bold cyan]Bye![/]")
                 break
             else:

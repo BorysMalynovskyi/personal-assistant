@@ -14,3 +14,4 @@ def validate_phone(raw: str) -> bool:
 def validate_email(raw: str) -> bool:
     """TODO: validate email with EMAIL_PATTERN."""
     raise NotImplementedError("TODO: implement validate_email")
+# coment

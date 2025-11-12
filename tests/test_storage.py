@@ -4,7 +4,8 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-#rut tests with this commant -> py -m unittest -v tests.test_storage
+# TODO: move to README
+# run tests with this commant -> py -m unittest -v tests.test_storage
 
 ROOT_DIR = Path(__file__).resolve().parents[1]
 SRC_DIR = ROOT_DIR / "src"

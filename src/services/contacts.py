@@ -70,6 +70,7 @@ class ContactService:
             raise ValueError("Storage payload is corrupted.")
         return contacts
 
+    # TODO: fix saving to different files
     def _save_contacts(self, contacts: List[Dict[str, Any]]) -> None:
         self.storage.save({"contacts": contacts})
 
@@ -281,6 +282,23 @@ class ContactService:
         console.print("[bold green]Contact updated successfully[/]")
         console.print(asdict(contact))
 
-    def delete(self, ident: str) -> None:
-        """TODO: delete a contact by id or unique name."""
-        raise NotImplementedError("TODO: implement ContactService.delete")
+    def delete(self, ident: str) -> bool:
+        """Delete all encounters of id or name (case insensetive). Returns True if deleted."""
+        contacts = self._load_contacts()
+        filtered = [c for c in contacts if c["id"] != ident
+                    and c["name"].casefold() != ident.casefold()]
+        if len(filtered) == len(contacts):
+            return False
+        self._save_contacts(filtered)
+        return True
+
+    def handle_delete(
+        self,
+        console: Console,
+        prompt: PromptFn
+    ) -> None:
+        ident = prompt("Name or Id: ", required=True)
+        if self.delete(ident):
+            console.print("[bold green]Contact deleted successfully[/]")
+        else:
+            console.print("[bold red]No such name or id in the address book[/]")

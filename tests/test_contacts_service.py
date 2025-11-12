@@ -8,15 +8,17 @@ ROOT_DIR = Path(__file__).resolve().parents[1]
 SRC_DIR = ROOT_DIR / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
-from services.contacts import ContactService
+from services.contacts import ContactService  # noqa: E402
 
 
 class MemoryStorage:
     """In-memory stand-in for JSONStorage used by ContactService."""
     def __init__(self, seed=None):
         self.payload = seed or {"contacts": []}
+
     def load(self):
         return deepcopy(self.payload)
+
     def save(self, data):
         self.payload = deepcopy(data)
 
@@ -77,5 +79,33 @@ class ContactServiceTests(unittest.TestCase):
         contact.phones = ["+222"]
         with self.assertRaises(ValueError):
             self.service.edit(contact)
+
+    def test_delete_by_id(self):
+        contact = self.service.add(name="Geto")
+        self.service.add(name="Gojo")
+
+        is_deleted = self.service.delete(contact.id)
+        self.assertTrue(is_deleted)
+
+        remaining = [c["name"] for c in self.storage.payload["contacts"]]
+        self.assertEqual(remaining, ["Gojo"])
+
+    def test_delete_by_name_case_insensitive(self):
+        self.service.add(name="sukuna")
+
+        is_deleted = self.service.delete("SukunA")
+        self.assertTrue(is_deleted)
+        self.assertEqual(self.storage.payload["contacts"], [])
+
+    def test_delete_non_existing_returns_false(self):
+        self.service.add(name="Megumi")
+
+        is_deleted = self.service.delete("666")
+        self.assertFalse(is_deleted)
+
+        remaining = [c["name"] for c in self.storage.payload["contacts"]]
+        self.assertEqual(remaining, ["Megumi"])
+
+
 if __name__ == "__main__":
     unittest.main()

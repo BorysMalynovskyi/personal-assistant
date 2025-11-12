@@ -283,15 +283,14 @@ class ContactService:
         console.print(asdict(contact))
 
     def delete(self, ident: str) -> bool:
-        """Delete a contact by id or unique name. Returns True if deleted."""
+        """Delete all encounters of id or name (case insensetive). Returns True if deleted."""
         contacts = self._load_contacts()
-        for i, contact in enumerate(contacts):
-            if (contact["id"] == ident or
-                    contact["name"].casefold() == ident.casefold()):
-                del contacts[i]
-                self._save_contacts(contacts)
-                return True
-        return False
+        filtered = [c for c in contacts if c["id"] != ident
+                    and c["name"].casefold() != ident.casefold()]
+        if len(filtered) == len(contacts):
+            return False
+        self._save_contacts(filtered)
+        return True
 
     def handle_delete(
         self,

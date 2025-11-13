@@ -180,7 +180,7 @@ class ContactService:
             return sort(sort_field, contacts)
 
         if not lookup_days.strip().isdigit():
-            raise ValueError("Please enter a valid number on days.")
+            raise ValueError("Please enter a valid number of days.")
 
         today = datetime.today()
         lookup_end_dt = today + timedelta(days=int(lookup_days.strip()))
@@ -396,9 +396,11 @@ class ContactService:
         self._save_contacts(filtered)
         return True
 
-    def handle_delete(self,
-                      console: Console,
-                      prompt: PromptFn) -> None:
+    def handle_delete(
+            self,
+            console: Console,
+            prompt: PromptFn
+            ) -> None:
         ident = prompt("Name or Id: ", required=True)
         if self.delete(ident):
             console.print("[bold green]Contact deleted successfully[/]")

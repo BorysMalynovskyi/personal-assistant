@@ -6,17 +6,16 @@ from typing import Optional
 from rich.console import Console
 
 from services import ContactService, NoteService
-from settings_dev import CONTACTS_DATA_PATH, NOTES_DATA_PATH
+from settings_dev import CONTACTS_DATA_PATH
 from storage import JSONStorage
 
 
 def init_services() -> tuple[ContactService, Optional[NoteService]]:
     """Instantiate storages and services so the app can start from persisted data."""
-    contacts_storage = JSONStorage(Path(CONTACTS_DATA_PATH).expanduser())
-    notes_storage = JSONStorage(Path(NOTES_DATA_PATH).expanduser())
-    contact_service = ContactService(contacts_storage)
+    shared_storage = JSONStorage(Path(CONTACTS_DATA_PATH).expanduser())
+    contact_service = ContactService(shared_storage)
     try:
-        note_service = NoteService(notes_storage)
+        note_service = NoteService(shared_storage)
     except NotImplementedError:
         note_service = None
     return contact_service, note_service
@@ -39,22 +38,55 @@ def _prompt_sequence(message: str) -> Optional[list[str]]:
     return cleaned if cleaned else []
 
 
-def run_cli(console: Console, contact_service: ContactService) -> None:
-    console.print("[bold cyan]Available commands: add, edit, list, delete, exit[/]")
+def run_cli(
+    console: Console,
+    contact_service: ContactService,
+    note_service: Optional[NoteService],
+) -> None:
+    """Run a simple command-line interface for the services."""
+    if note_service:
+        console.print("[bold cyan]Available commands:[/]")
+        console.print(
+            "[bold cyan]Contacts:[/] add-contact, edit-contact, list-contacts, delete-contact"
+        )
+        console.print(
+            "[bold cyan]Notes:[/] add-note, edit-note, list-notes, delete-note"
+        )
+        console.print("[bold cyan]General:[/] exit")
+    else:
+        console.print(
+            "[bold cyan]Available commands: add-contact, edit-contact, list-contacts, delete-contact, exit[/]"
+        )
+
     while True:
         command = _prompt("Command: ")
         if not command:
             continue
         cmd = command.lower()
         try:
-            if cmd == "add":
+            # Contact commands
+            if cmd in ["add", "add-contact"]:
                 contact_service.handle_add(console, _prompt, _prompt_sequence)
-            elif cmd == "edit":
+            elif cmd in ["edit", "edit-contact"]:
                 contact_service.handle_edit(console, _prompt, _prompt_sequence)
-            elif cmd == "list":
-                contact_service.handle_list(console, _prompt)
-            elif cmd == "delete":
+            elif cmd in ["list", "list-contacts"]:
+                contacts = contact_service.list()
+                console.print(contacts)
+            elif cmd in ["delete", "delete-contact"]:
                 contact_service.handle_delete(console, _prompt)
+            elif cmd == "notes":  # Legacy compatibility
+                contact_service.handle_notes(console, _prompt, _prompt_sequence)
+
+            # Note commands (if service available)
+            elif note_service and cmd in ["add-note", "note-add"]:
+                note_service.handle_add(console, _prompt, _prompt_sequence)
+            elif note_service and cmd in ["edit-note", "note-edit"]:
+                note_service.handle_edit(console, _prompt, _prompt_sequence)
+            elif note_service and cmd in ["list-notes", "note-list"]:
+                note_service.handle_list(console)
+            elif note_service and cmd in ["delete-note", "note-delete"]:
+                note_service.handle_delete(console, _prompt)
+
             elif cmd in ["close", "exit"]:
                 console.print("[bold cyan]Bye![/]")
                 break
@@ -68,8 +100,10 @@ def main() -> tuple[ContactService, Optional[NoteService]]:
     console = Console()
     contact_service, note_service = init_services()
     if note_service is None:
-        console.print("[bold yellow]NoteService is not implemented yet. Notes are disabled.[/]")
-    run_cli(console, contact_service)
+        console.print(
+            "[bold yellow]NoteService is not implemented yet. Notes are disabled.[/]"
+        )
+    run_cli(console, contact_service, note_service)
     return contact_service, note_service
 
 

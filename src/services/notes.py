@@ -56,10 +56,13 @@ class NoteService:
                 if clean_tag:
                     cleaned_tags.append(clean_tag)
 
+        timestamp = now()
         note = Note(
             id=generate_id("n_"),
             text=cleaned_text,
             tags=cleaned_tags,
+            created_at=timestamp,
+            updated_at=timestamp,
         )
 
         notes = self._load_notes()

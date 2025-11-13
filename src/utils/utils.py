@@ -3,7 +3,7 @@ from typing import Any, Dict, List, Optional
 from uuid import uuid4
 
 
-DATE_FORMAT = "%d.%m.%Y"
+DATE_FORMAT = "%Y-%m-%d"
 
 
 def generate_id(prefix: str) -> str:

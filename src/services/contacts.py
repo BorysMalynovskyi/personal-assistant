@@ -232,7 +232,7 @@ class ContactService:
     def __pretty_print(console: Console, contacts: List[Dict[str, Any]]) -> None:
         """Display a formatted table of contacts."""
         if not contacts:
-            console.print("[bold orange]No contacts to show.[/]")
+            console.print("[bold red]No contacts to show.[/]")
             return
 
         table = Table(title="Your Contacts", show_lines=True, header_style="bold magenta")

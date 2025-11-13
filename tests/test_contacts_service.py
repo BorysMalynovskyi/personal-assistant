@@ -112,8 +112,8 @@ class ContactServiceTests(unittest.TestCase):
         mock_datetime.today.return_value = datetime(2025, 1, 1)
         self.storage.payload = {
             "contacts": [
-                {"name": "Rudo", "birthday": "01.01.1999"},
-                {"name": "Zanka", "birthday": "02.02.1990"}
+                {"name": "Rudo", "birthday": "1999-01-01"},
+                {"name": "Zanka", "birthday": "1990-02-02"}
             ]
         }
 
@@ -128,8 +128,8 @@ class ContactServiceTests(unittest.TestCase):
         mock_datetime.today.return_value = datetime(2025, 1, 1)
         mock_datetime.strptime.side_effect = lambda s, f: datetime.strptime(s, f)
         contacts = [
-            {"name": "Makima", "birthday": "04.01.1990"},
-            {"name": "Reze", "birthday": "31.12.1991"}
+            {"name": "Makima", "birthday": "1990-01-04"},
+            {"name": "Reze", "birthday": "1991-12-31"}
         ]
 
         with patch.object(self.service, "_load_contacts", return_value=contacts):
@@ -143,13 +143,13 @@ class ContactServiceTests(unittest.TestCase):
     def test_list_moves_weekend_birthdays_to_monday(self, mock_datetime):
         mock_datetime.today.return_value = datetime(2025, 6, 6)  # Friday
         mock_datetime.strptime.side_effect = lambda s, f: datetime.strptime(s, f)
-        contacts = [{"name": "Angel", "birthday": "07.06.2000"}]  # Saturday
+        contacts = [{"name": "Angel", "birthday": "2000-06-07"}]  # Saturday
 
         with patch.object(self.service, "_load_contacts", return_value=contacts):
             result = self.service.list(lookup_days="3")
 
         self.assertEqual(len(result), 1)
-        self.assertEqual(result[0]["congrats_date"], "09.06.2025")
+        self.assertEqual(result[0]["congrats_date"], "2025-06-09")
 
     def test_list_raises_for_invalid_lookup_days(self):
         with patch.object(self.service, "_load_contacts", return_value=[]):
@@ -160,9 +160,9 @@ class ContactServiceTests(unittest.TestCase):
     def test_list_sorts_by_given_field(self, mock_datetime):
         mock_datetime.today.return_value = datetime(2025, 1, 1)
         contacts = [
-            {"name": "XENO", "birthday": "01.01.1990"},
-            {"name": "Stanley", "birthday": "02.02.1990"},
-            {"name": "Senku", "birthday": "03.03.1990"}
+            {"name": "XENO", "birthday": "1990-01-01"},
+            {"name": "Stanley", "birthday": "1990-02-02"},
+            {"name": "Senku", "birthday": "1990-03-03"}
         ]
 
         with patch.object(self.service, "_load_contacts", return_value=contacts):

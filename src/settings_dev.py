@@ -1,2 +1,2 @@
-CONTACTS_DATA_PATH: str = "storage/contacts.json"
+CONTACTS_DATA_PATH: str = "personal-assistant/src/storage/contacts.json"
 # personal-assistant/src/

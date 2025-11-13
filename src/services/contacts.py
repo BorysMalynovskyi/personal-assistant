@@ -1,4 +1,6 @@
+import calendar
 from dataclasses import asdict
+from datetime import datetime, date, timedelta
 from typing import Any, Callable, Dict, List, Optional
 
 from rich.console import Console
@@ -13,6 +15,7 @@ PromptSequenceFn = Callable[[str], Optional[List[str]]]
 
 class ContactService:
     EDITABLE_FIELDS = frozenset({"name", "address", "birthday", "phones", "emails"})
+    DATE_FORMAT = "%d.%m.%Y"
 
     def __init__(self, storage):
         """Keep a minimal reference to storage."""
@@ -163,9 +166,65 @@ class ContactService:
         console.print("[bold green]Contact created successfully[/]")
         console.print(asdict(contact))
 
-    def list(self, sort: str = "name", upcoming: Optional[int] = None) -> List[Contact]:
-        """TODO: return list of contacts with optional sorting and upcoming birthdays filter."""
-        raise NotImplementedError("TODO: implement ContactService.list")
+    def list(self, sort: str = "name", upcoming: int = 7) -> List[Dict[str, Any]]:
+        """
+        Return contacts who have upcoming birthdays within the given number of days.
+        Handles leap-year birthdays and moves weekend birthdays to Monday.
+        Optionally sorts contacts by a given key.
+        """
+        today = datetime.today()
+        lookup_end_dt = today + timedelta(days=upcoming)
+        congrats_list = []
+        for i, contact in enumerate(self._load_contacts()):
+            birthday_str = contact["birthday"]
+            if not birthday_str:
+                continue
+
+            birthday = datetime.strptime(birthday_str, self.DATE_FORMAT)
+            bday_this_year = self.__get_bday_this_year(birthday, today)
+            if today <= bday_this_year <= lookup_end_dt:
+                congrats_date = self.__move_date_to_monday(bday_this_year)
+                congrats_list.append({**contact, "congratulation_date": congrats_date.strftime(self.DATE_FORMAT)})
+
+        if sort and congrats_list:
+            congrats_list.sort(key=lambda c: c.get(sort, "").casefold())
+
+        return congrats_list
+
+    @staticmethod
+    def __get_bday_this_year(birthday: datetime, today: datetime) -> datetime:
+        """
+        Return birthday adjusted for this or next year, handling leap years.
+        """
+        is_leap_birthday = (birthday.month == 2
+                            and birthday.day == 29
+                            and not calendar.isleap(today.year))
+        if is_leap_birthday:
+            bday_this_year = date(today.year, 2, 28)
+        else:
+            bday_this_year = birthday.replace(year=today.year)
+
+        if bday_this_year < today:
+            bday_this_year = bday_this_year.replace(year=today.year + 1)
+
+        return bday_this_year
+
+    @staticmethod
+    def __move_date_to_monday(congrats_date: datetime) -> datetime:
+        """If birthday falls on weekend, move it to Monday."""
+        if congrats_date.weekday() == 5:
+            congrats_date += timedelta(days=2)
+        elif congrats_date.weekday() == 6:
+            congrats_date += timedelta(days=1)
+
+        return congrats_date
+
+    def handle_list(
+        self,
+        console: Console,
+        prompt: PromptFn
+    ) -> None:
+        print(self.list())
 
     def find(self, query: str) -> List[Contact]:
         """TODO: case-insensitive search across name/address/phones/emails."""
@@ -283,7 +342,10 @@ class ContactService:
         console.print(asdict(contact))
 
     def delete(self, ident: str) -> bool:
-        """Delete all encounters of id or name (case insensetive). Returns True if deleted."""
+        """
+        Delete all encounters of id or name (case insensitive).
+        Returns True if deleted.
+        """
         contacts = self._load_contacts()
         filtered = [c for c in contacts if c["id"] != ident
                     and c["name"].casefold() != ident.casefold()]

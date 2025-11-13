@@ -70,12 +70,9 @@ def run_cli(
             elif cmd in ["edit", "edit-contact"]:
                 contact_service.handle_edit(console, _prompt, _prompt_sequence)
             elif cmd in ["list", "list-contacts"]:
-                contacts = contact_service.list()
-                console.print(contacts)
+                contact_service.handle_list(console, _prompt)
             elif cmd in ["delete", "delete-contact"]:
                 contact_service.handle_delete(console, _prompt)
-            elif cmd == "notes":  # Legacy compatibility
-                contact_service.handle_notes(console, _prompt, _prompt_sequence)
 
             # Note commands (if service available)
             elif note_service and cmd in ["add-note", "note-add"]:

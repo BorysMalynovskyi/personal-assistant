@@ -1,12 +1,13 @@
 import calendar
 from dataclasses import asdict
 from datetime import datetime, date, timedelta
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional, Union
 
 from rich.console import Console
+from rich.table import Table
 
 from models import Contact
-from utils import generate_id, now
+from utils import generate_id, now, sort, DATE_FORMAT
 
 
 PromptFn = Callable[..., Optional[str]]
@@ -15,7 +16,6 @@ PromptSequenceFn = Callable[[str], Optional[List[str]]]
 
 class ContactService:
     EDITABLE_FIELDS = frozenset({"name", "address", "birthday", "phones", "emails"})
-    DATE_FORMAT = "%d.%m.%Y"
 
     def __init__(self, storage):
         """Keep a minimal reference to storage."""
@@ -73,7 +73,6 @@ class ContactService:
             raise ValueError("Storage payload is corrupted.")
         return contacts
 
-    # TODO: fix saving to different files
     def _save_contacts(self, contacts: List[Dict[str, Any]]) -> None:
         self.storage.save({"contacts": contacts})
 
@@ -166,30 +165,40 @@ class ContactService:
         console.print("[bold green]Contact created successfully[/]")
         console.print(asdict(contact))
 
-    def list(self, sort: str = "name", upcoming: int = 7) -> List[Dict[str, Any]]:
+    def list(
+            self,
+            sort_field: Optional[str] = None,
+            lookup_days: Optional[Union[str, int]] = None
+            ) -> List[Dict[str, Any]]:
         """
-        Return contacts who have upcoming birthdays within the given number of days.
-        Handles leap-year birthdays and moves weekend birthdays to Monday.
-        Optionally sorts contacts by a given key.
+        Return a list of all contacts.
+        Optionally filter contacts by upcoming birthdays within a given number of days
+        and/or sort the results by a specific field.
         """
+        contacts = self._load_contacts()
+        if not lookup_days:
+            return sort(sort_field, contacts)
+
+        if not lookup_days.strip().isdigit():
+            raise ValueError("Please enter a valid number on days.")
+
         today = datetime.today()
-        lookup_end_dt = today + timedelta(days=upcoming)
+        lookup_end_dt = today + timedelta(days=int(lookup_days.strip()))
         congrats_list = []
-        for i, contact in enumerate(self._load_contacts()):
+        for contact in contacts:
             birthday_str = contact["birthday"]
             if not birthday_str:
                 continue
 
-            birthday = datetime.strptime(birthday_str, self.DATE_FORMAT)
+            birthday = datetime.strptime(birthday_str, DATE_FORMAT)
             bday_this_year = self.__get_bday_this_year(birthday, today)
             if today <= bday_this_year <= lookup_end_dt:
                 congrats_date = self.__move_date_to_monday(bday_this_year)
-                congrats_list.append({**contact, "congratulation_date": congrats_date.strftime(self.DATE_FORMAT)})
+                congrats_list.append({
+                    **contact,
+                    "congrats_date": congrats_date.strftime(DATE_FORMAT)})
 
-        if sort and congrats_list:
-            congrats_list.sort(key=lambda c: c.get(sort, "").casefold())
-
-        return congrats_list
+        return sort(sort_field, congrats_list)
 
     @staticmethod
     def __get_bday_this_year(birthday: datetime, today: datetime) -> datetime:
@@ -219,12 +228,45 @@ class ContactService:
 
         return congrats_date
 
+    @staticmethod
+    def __pretty_print(console: Console, contacts: List[Dict[str, Any]]) -> None:
+        """Display a formatted table of contacts."""
+        if not contacts:
+            console.print("[bold orange]No contacts to show.[/]")
+            return
+
+        table = Table(title="Your Contacts", show_lines=True, header_style="bold magenta")
+        table.add_column("Name", style="bold cyan")
+        table.add_column("Birthday", justify="center")
+        table.add_column("Phones", style="dim")
+        table.add_column("Emails", style="dim")
+
+        should_congratulate = "congrats_date" in contacts[0]
+        if should_congratulate:
+            table.add_column("Congrats Date", justify="center")
+
+        for contact in contacts:
+            row = [
+                contact.get("name", ""),
+                contact.get("birthday", ""),
+                ", ".join(contact.get("phones", [])),
+                ", ".join(contact.get("emails", []))
+            ]
+            if should_congratulate:
+                row.append(contact.get("congrats_date", ""))
+            table.add_row(*row)
+
+        console.print(table)
+
     def handle_list(
-        self,
-        console: Console,
-        prompt: PromptFn
-    ) -> None:
-        print(self.list())
+            self,
+            console: Console,
+            prompt: PromptFn
+            ) -> None:
+        lookup_days = prompt("Number of days to lookup upcoming birthdays (leave blank to list all): ")
+        sort_field = prompt("Field to sort output (optional): ")
+        contacts = self.list(sort_field, lookup_days)
+        self.__pretty_print(console, contacts)
 
     def find(self, query: str) -> List[Contact]:
         """TODO: case-insensitive search across name/address/phones/emails."""
@@ -354,11 +396,9 @@ class ContactService:
         self._save_contacts(filtered)
         return True
 
-    def handle_delete(
-        self,
-        console: Console,
-        prompt: PromptFn
-    ) -> None:
+    def handle_delete(self,
+                      console: Console,
+                      prompt: PromptFn) -> None:
         ident = prompt("Name or Id: ", required=True)
         if self.delete(ident):
             console.print("[bold green]Contact deleted successfully[/]")

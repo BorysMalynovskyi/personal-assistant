@@ -9,11 +9,12 @@ from services import ContactService, NoteService
 from settings_dev import CONTACTS_DATA_PATH
 from storage import JSONStorage
 
-import difflib  # Імпортуємо для "вгадування" неправильно введених команд
-# імпорти з prompt_toolkit для інтерактивних підказок
+from functools import partial
+import difflib  
 from prompt_toolkit import PromptSession
-from prompt_toolkit.completion import NestedCompleter 
+from prompt_toolkit.completion import NestedCompleter
 from prompt_toolkit.auto_suggest import AutoSuggestFromHistory
+
 
 
 def parse_input(user_input):
@@ -24,27 +25,24 @@ def parse_input(user_input):
     cmd = cmd.strip().lower()
     return cmd, *args
 
-def get_closest_command(user_command, all_commands):
-    """
-    (РЕЗЕРВНИЙ МЕТОД "Did you mean...?")
-    Ця функція спрацьовує ПІСЛЯ того, як користувач ввів
-    невідому команду (тобто, її не було в 'elif' блоці).
-    Вона порівнює введену команду (user_command) зі списком
-    всіх дійсних команд (all_commands).
-    """
-    # Знаходить список найбільш схожих слів.
-    matches = difflib.get_close_matches(
-        user_command,  # Що ввів користувач (напр. "ad")
-        all_commands,  # З чим порівнювати (список всіх команд)
-        n=1,           # Просимо повернути тільки 1 найкращий збіг
-        cutoff=0.6     # Мінімальний рівень схожості (60%).
-                       # Це запобігає дивним підказкам.
-    )
+def _prompt(session: PromptSession, console: Console, message: str, *, required: bool = False) -> Optional[str]:
+    while True:
+        # Використовуємо session.prompt() замість input()
+        value = session.prompt(message).strip()
+        if value or not required:
+            return value if value else None
+        console.print("[bold red]Value is required.[/]")
 
-    if matches:
-        return matches[0]  # Повертаємо найкращий збіг (напр. "add-contact")
-    return None  # Якщо схожих не знайдено
+def _prompt_sequence(session: PromptSession, console: Console, message: str) -> Optional[list[str]]:
+    # Використовуємо session.prompt() замість input()
+    raw = session.prompt(message).strip()
+    if not raw:
+        return None
+    items = [item.strip() for item in raw.split(",")]
+    cleaned = [item for item in items if item]
+    return cleaned if cleaned else []
 
+# --- (init_services залишається без змін) ---
 
 def init_services() -> tuple[ContactService, Optional[NoteService]]:
     """Instantiate storages and services so the app can start from persisted data."""
@@ -56,30 +54,55 @@ def init_services() -> tuple[ContactService, Optional[NoteService]]:
         note_service = None
     return contact_service, note_service
 
+# --- (get_closest_command залишається без змін) ---
 
-def _prompt(message: str, *, required: bool = False) -> Optional[str]:
-    while True:
-        value = input(message).strip()
-        if value or not required:
-            return value if value else None
-        print("Value is required.")
+def get_closest_command(user_command, all_commands):
+    """
+    (РЕЗЕРВНИЙ МЕТОД "Did you mean...?")
+    """
+    matches = difflib.get_close_matches(
+        user_command, all_commands, n=1, cutoff=0.6
+    )
+    if matches:
+        return matches[0]
+    return None
 
-
-def _prompt_sequence(message: str) -> Optional[list[str]]:
-    raw = input(message).strip()
-    if not raw:
-        return None
-    items = [item.strip() for item in raw.split(",")]
-    cleaned = [item for item in items if item]
-    return cleaned if cleaned else []
-
+# --- ОНОВЛЕНА ФУНКЦІЯ run_cli ---
 
 def run_cli(
     console: Console,
     contact_service: ContactService,
     note_service: Optional[NoteService],
 ) -> None:
-    """Run a simple command-line interface for the services."""
+    """
+    Запускає CLI з інтегрованим prompt_toolkit.
+    """
+    
+    # --- Налаштування prompt_toolkit (перенесено сюди) ---
+    all_commands = [
+        "add", "add-contact",
+        "edit", "edit-contact",
+        "list", "list-contacts",
+        "delete", "delete-contact",
+        "notes",
+        "add-note", "note-add",
+        "edit-note", "note-edit",
+        "list-notes", "note-list",
+        "delete-note", "note-delete",
+        "close", "exit"
+    ]
+    command_options = {command: None for command in all_commands}
+    command_completer = NestedCompleter.from_nested_dict(command_options)
+    session = PromptSession(
+        completer=command_completer,
+        auto_suggest=AutoSuggestFromHistory()
+    )
+    
+    prompt_with_session = partial(_prompt, session, console)
+    prompt_seq_with_session = partial(_prompt_sequence, session, console)
+    # --- Кінець налаштування ---
+
+    # (Виведення доступних команд залишаємо без змін)
     if note_service:
         console.print("[bold cyan]Available commands:[/]")
         console.print(
@@ -95,39 +118,61 @@ def run_cli(
         )
 
     while True:
-        command = _prompt("Command: ")
-        if not command:
-            continue
-        cmd = command.lower()
         try:
+            # === ЗАМІНА _prompt НА session.prompt ===
+            user_input = session.prompt("Command: ")
+
+            if not user_input:
+                continue
+            
+            # Використовуємо parse_input замість .lower()
+            cmd, *args = parse_input(user_input)
+
             # Contact commands
             if cmd in ["add", "add-contact"]:
-                contact_service.handle_add(console, _prompt, _prompt_sequence)
+                contact_service.handle_add(console, prompt_with_session, prompt_seq_with_session)
             elif cmd in ["edit", "edit-contact"]:
-                contact_service.handle_edit(console, _prompt, _prompt_sequence)
+                contact_service.handle_edit(console, prompt_with_session, prompt_seq_with_session)
             elif cmd in ["list", "list-contacts"]:
                 contacts = contact_service.list()
                 console.print(contacts)
             elif cmd in ["delete", "delete-contact"]:
-                contact_service.handle_delete(console, _prompt)
+                contact_service.handle_delete(console, prompt_with_session)
             elif cmd == "notes":  # Legacy compatibility
-                contact_service.handle_notes(console, _prompt, _prompt_sequence)
+                contact_service.handle_notes(console, prompt_with_session, prompt_seq_with_session)
 
-            # Note commands (if service available)
+            # Note commands
             elif note_service and cmd in ["add-note", "note-add"]:
-                note_service.handle_add(console, _prompt, _prompt_sequence)
+                note_service.handle_add(console, prompt_with_session, prompt_seq_with_session)
             elif note_service and cmd in ["edit-note", "note-edit"]:
-                note_service.handle_edit(console, _prompt, _prompt_sequence)
+                note_service.handle_edit(console, prompt_with_session, prompt_seq_with_session)
             elif note_service and cmd in ["list-notes", "note-list"]:
                 note_service.handle_list(console)
             elif note_service and cmd in ["delete-note", "note-delete"]:
-                note_service.handle_delete(console, _prompt)
+                note_service.handle_delete(console, prompt_with_session)
 
             elif cmd in ["close", "exit"]:
+                # TODO: Додати логіку збереження тут
+                # contact_service.storage.save(contact_service.contacts)
+                # note_service.storage.save(note_service.notes)
                 console.print("[bold cyan]Bye![/]")
                 break
+            
+            # --- Блок "Вгадування" (difflib) ---
             else:
-                console.print(f"[bold red]Unknown command: {command}[/]")
+                suggestion = get_closest_command(cmd, all_commands)
+                if suggestion:
+                    console.print(
+                        f"[bold red]Unknown command. Did you mean: '{suggestion}'?[/]"
+                    )
+                else:
+                    console.print(f"[bold red]Unknown command: {cmd}[/]")
+        
+        except (KeyboardInterrupt, EOFError):
+            # Обробка Ctrl+C / Ctrl+D
+            # TODO: Додати логіку збереження тут
+            console.print("\n[bold cyan]Bye![/]")
+            break
         except Exception as exc:  # noqa: BLE001
             console.print(f"[bold red]Error:[/] {exc}")
 
@@ -136,127 +181,15 @@ def main() -> tuple[ContactService, Optional[NoteService]]:
     console = Console()
     contact_service, note_service = init_services()
     console.print("[bold green]Personal Assistant ready.[/]")
-    
-    # Список всіх доступних команд.
-    # Він використовується ДЛЯ ОБОХ систем "вгадування":
-    # 1. Для інтерактивних підказок (prompt_toolkit)
-    # 2. Для резервного "Did you mean...?" (difflib)
-    all_commands = [
-        "close", "exit", "hello",
-        "add-contact", "change-contact", "find-contact", "all-contacts",
-        "add-birthday", "show-birthday", "birthdays",
-        "add-note", "find-notes", "edit-note", "delete-note",
-        "find-by-tag", "sort-by-tags"
-    ]
 
-    # --- Налаштування prompt_toolkit  ---
-
-    # 1. Створюємо словник правил для NestedCompleter.
-    #    Ми кажемо: "Коли користувач вводить команду (ключ),
-    #    ми НЕ пропонуємо жодних підказок для аргументів (значення None)".
-    #    Це вирішує проблему, коли підказки з'являлися
-    #    під час введення імені або номера телефону.
-    command_options = {command: None for command in all_commands}
-
-    # 2. Створюємо 'Completer'.
-    #    NestedCompleter - це "розумний" комплітер, який розуміє
-    #    структуру команди (команда + аргументи).
-    command_completer = NestedCompleter.from_nested_dict(command_options)
-
-    # 3. Створюємо 'PromptSession'. Це об'єкт, який замінить
-    #    стандартний input() і буде використовувати наші підказки.
-    session = PromptSession(
-        # completer=... : каже сесії, які слова використовувати
-        # для спливаючого меню підказок.
-        completer=command_completer,
-        # auto_suggest=... : каже сесії пропонувати "сірий текст"
-        # (як у браузері) на основі команд,
-        # які користувач вже вводив раніше.
-        auto_suggest=AutoSuggestFromHistory()
-    )
-    # --- Кінець налаштування ---
-
-    while True:
-        try:
-            # === ЗАМІНА input() НА session.prompt() ===
-            # Тепер, коли користувач почне вводити "add", він побачить
-            # спливаюче меню з "add-contact", "add-birthday" тощо.
-            user_input = session.prompt("Enter a command: ")
-
-            if not user_input:
-                continue
-
-            command, *args = parse_input(user_input)
-
-            if command in ["close", "exit"]:
-                
-                print("TODO Implement Save ->тут запуск збереження даних у файли json")
-                
-                print("Good bye!")
-                break
-
-            elif command == "hello":
-                print("How can I help you?")
-
-            # --- Команди контактів ---
-            elif command == "add-contact":
-                print("TODO Implement add-contact")
-            elif command == "change-contact":
-                print("TODO Implement change-contact")
-            elif command == "find-contact":
-                print("TODO Implement find-contact")
-            elif command == "all-contacts":
-                print("TODO Implement all-contacts")
-            elif command == "add-birthday":
-                print("TODO Implement add-birthday")
-            elif command == "show-birthday":
-                print("TODO Implement show-birthday")
-            elif command == "birthdays":
-                print("TODO Implement birthdays")
-
-            # --- Команди нотаток ---
-            elif command == "add-note":
-                print("TODO Implement add-note")
-            elif command == "find-notes":
-                print("TODO Implement find-notes")
-            elif command == "edit-note":
-                print("TODO Implement edit-note")
-            elif command == "delete-note":
-                print("TODO Implement delete-note")
-            elif command == "find-by-tag":
-                print("TODO Implement find-by-tag")
-            elif command == "sort-by-tags":
-                print("TODO Implement sort-by-tags")
-
-            # --- Блок "Вгадування" (РЕЗЕРВНИЙ МЕТОД) ---
-            else:
-                # Цей блок спрацює, якщо команда не "close", не "add" тощо.
-                # Тобто, користувач проігнорував інтерактивні підказки
-                # і ввів щось невідоме (напр. "hellp" або "ad").
-                suggestion = get_closest_command(command, all_commands)
-
-                if suggestion:
-                    # Якщо difflib знайшов схожий варіант:
-                    print(f"Невірна команда. Можливо, ви мали на увазі: "
-                          f"'{suggestion}'?")
-                else:
-                    # Якщо навіть difflib нічого не знайшов:
-                    print("Невірна команда. Спробуйте 'hello' або іншу команду.")
-
-        except (KeyboardInterrupt, EOFError):
-            # Обробка Ctrl+C або Ctrl+D
-            
-              # TODO Implement Save ->тут запуск збереження даних у файли json
-            print("TODO Implement Save ->тут запуск збереження даних у файли json")
-              
-            print("\nGood bye!")
-            break
-
+    # (Видаляємо старий цикл while True звідси)
     
     if note_service is None:
         console.print(
             "[bold yellow]NoteService is not implemented yet. Notes are disabled.[/]"
         )
+    
+    # Тепер main() просто запускає run_cli()
     run_cli(console, contact_service, note_service)
     return contact_service, note_service
 

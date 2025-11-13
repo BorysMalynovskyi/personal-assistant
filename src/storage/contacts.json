@@ -1,4 +1,19 @@
 {
-  "contacts": [],
+  "contacts": [
+    {
+      "id": "87e55c024c",
+      "name": "asd",
+      "address": "sdf",
+      "phones": [
+        "ddfg"
+      ],
+      "emails": [
+        "dfgdf"
+      ],
+      "birthday": "dfg",
+      "created_at": "2025-11-13T11:43:18.477427+00:00",
+      "updated_at": "2025-11-13T11:43:18.477452+00:00"
+    }
+  ],
   "notes": []
 }

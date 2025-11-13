@@ -45,60 +45,53 @@ class NoteService:
             raise ValueError("Note text cannot be empty.")
 
         cleaned_text = text.strip()
+        cleaned_tags = []
+        if tags:
+            if not isinstance(tags, list):
+                raise ValueError("Tags must be a list of strings.")
+            for tag in tags:
+                if not isinstance(tag, str):
+                    raise ValueError("Each tag must be a string.")
+                clean_tag = tag.strip()
+                if clean_tag:
+                    cleaned_tags.append(clean_tag)
 
         timestamp = now()
         note = Note(
             id=generate_id("n_"),
             text=cleaned_text,
+            tags=cleaned_tags,
             created_at=timestamp,
             updated_at=timestamp,
         )
-
-        # Work by Volodymyr Yusyp beneath (Add tags) 57-67
-        # Check if not None
-        if tags:
-            if isinstance(tags, list):
-            # перевірка чи тег вже існує
-                for tag in tags:
-                    if str(tag) not in note.tags:
-                        note.tags.append(str(tag))
-            else: # якщо теги виявились не списком, це помилка)
-                raise TypeError(f"{tags} must be List type!")
 
         notes = self._load_notes()
         notes.append(asdict(note))
         self._save_notes(notes)
         return note
 
-    def list_by_tag(self, tags: Optional[List[str]] = None, sort: str = "created") -> List[Note]:
+    def list(self, tags: Optional[List[str]] = None, sort: str = "created") -> List[Note]:
         """List notes filtered by tags and sorted by 'created' or 'text'."""
-        # Work by Volodymyr Yusyp beneath (Filter by tags)
-        # Завантажуємо наші дані
-        payload: dict = self.storage.load()
-        notes: list[Note] = payload.get('notes')
-        res = list() # тут будуть Note фільтровані за тегом
+        notes = self._load_notes()
+        result = []
 
-        # перевіряємо чи заданий тег
-        if tags: # якщо не None
-            if isinstance(tags, list):
-                # проходим по тегах
-                for tag in tags: 
-                # для звірки з нотаткою
-                    for note in notes:
-                        if tag in note.tags:
-                            res.append(note)
-            else: # якщо теги виявились не списком, це помилка)
-                raise TypeError(f"{tags} must be List type!")
-        else: # if None
-            res = notes
+        for note_data in notes:
+            note = Note(**note_data)
 
-        # проводимо сортування нотаток відібраних за тегами (або не відібраних :))
-        if sort == 'created':
-            res = sorted(res, key=lambda x: x.created_at)
-        elif sort == 'text':
-            res = sorted(res, key=lambda x: x.text)
+            # Filter by tags if specified
+            if tags:
+                if not any(tag in note.tags for tag in tags):
+                    continue
 
-        return res
+            result.append(note)
+
+        # Sort results
+        if sort == "text":
+            result.sort(key=lambda x: x.text.lower())
+        else:  # default to "created"
+            result.sort(key=lambda x: x.created_at)
+
+        return result
 
     def find(self, query: str) -> List[Note]:
         """TODO: case-insensitive substring search across text and tags."""

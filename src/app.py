@@ -32,8 +32,16 @@ def _prompt(session: PromptSession, console: Console, message: str, *, required:
             return value if value else None
         console.print("[bold red]Value is required.[/]")
 
-def _prompt_sequence(session: PromptSession, console: Console, message: str) -> Optional[list[str]]:
+def _prompt_sequence(
+    session: PromptSession,
+    console: Console,
+    message: str,
+    *,
+    hint: Optional[str] = None,
+) -> Optional[list[str]]:
     # Використовуємо session.prompt() замість input()
+    if hint:
+        console.print(f"[dim]{hint}[/]")
     raw = session.prompt(message, completer=None, auto_suggest=None).strip()
     if not raw:
         return None

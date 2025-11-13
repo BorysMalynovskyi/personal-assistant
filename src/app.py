@@ -28,14 +28,14 @@ def parse_input(user_input):
 def _prompt(session: PromptSession, console: Console, message: str, *, required: bool = False) -> Optional[str]:
     while True:
         # Використовуємо session.prompt() замість input()
-        value = session.prompt(message).strip()
+        value = session.prompt(message, completer=None, auto_suggest=None).strip()
         if value or not required:
             return value if value else None
         console.print("[bold red]Value is required.[/]")
 
 def _prompt_sequence(session: PromptSession, console: Console, message: str) -> Optional[list[str]]:
     # Використовуємо session.prompt() замість input()
-    raw = session.prompt(message).strip()
+    raw = session.prompt(message, completer=None, auto_suggest=None).strip()
     if not raw:
         return None
     items = [item.strip() for item in raw.split(",")]
@@ -93,13 +93,16 @@ def run_cli(
     ]
     command_options = {command: None for command in all_commands}
     command_completer = NestedCompleter.from_nested_dict(command_options)
-    session = PromptSession(
+    command_session = PromptSession(
         completer=command_completer,
         auto_suggest=AutoSuggestFromHistory()
     )
-    
-    prompt_with_session = partial(_prompt, session, console)
-    prompt_seq_with_session = partial(_prompt_sequence, session, console)
+    # СЕСІЯ ДЛЯ ВВЕДЕННЯ ДАНИХ (проста, без підказок команд)
+    input_session = PromptSession(
+        auto_suggest=AutoSuggestFromHistory()
+    )
+    prompt_with_session = partial(_prompt, input_session, console)
+    prompt_seq_with_session = partial(_prompt_sequence, input_session, console)
     # --- Кінець налаштування ---
 
     # (Виведення доступних команд залишаємо без змін)
@@ -120,7 +123,7 @@ def run_cli(
     while True:
         try:
             # === ЗАМІНА _prompt НА session.prompt ===
-            user_input = session.prompt("Command: ")
+            user_input = command_session.prompt("Command: ")
 
             if not user_input:
                 continue

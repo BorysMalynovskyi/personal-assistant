@@ -1,17 +1,49 @@
 from typing import Final
+import re
 
-PHONE_PATTERN: Final[str] = r"^\+?[0-9][0-9\-\s()]{6,}$"
-EMAIL_PATTERN: Final[str] = r"^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$"
+class InvalidEmailException(ValueError):
+    pass
+    
+    
+class InvalidPhoneException(ValueError):
+    pass 
+    
+    
+    
+class Validation:
 
-def normalize_phone(raw: str) -> str:
-    """TODO: return normalized phone string."""
-    raise NotImplementedError("TODO: implement normalize_phone")
+    PHONE_PATTERN: Final[str] = r'^\+?\d{9,12}$'
+    EMAIL_PATTERN: Final[str] = r"^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}"
 
-def validate_phone(raw: str) -> bool:
-    """TODO: validate phone with PHONE_PATTERN."""
-    raise NotImplementedError("TODO: implement validate_phone")
+ 
+ #PHONE валідація
 
-def validate_email(raw: str) -> bool:
-    """TODO: validate email with EMAIL_PATTERN."""
-    raise NotImplementedError("TODO: implement validate_email")
-# coment
+    def validate_phone(self, phone: str) -> bool:
+        phone=phone.strip()
+        
+        if not re.match(self.PHONE_PATTERN, phone):
+            raise InvalidPhoneException(f"🚨 Bad format {phone} Expected '+123456789123'✅ or '123456789123'✅ or '123456789'✅  ")
+        else:
+            return True
+
+
+ #EMAIL валідація
+    def validate_email(self, email: str) -> bool:
+        email = email.strip()
+        
+        if re.search(r"([^\w])\1{1,}", email):
+            raise InvalidEmailException(f"{email} - this is bad pattern 🤓")
+        if re.match(r"\W\w+", email):
+            raise InvalidEmailException("🫠 No. Email should start with number or letter")
+        
+        if not re.match(self.EMAIL_PATTERN, email): 
+            raise InvalidEmailException("🚨 Nothing matches email pattern 'example@mail.domain'...unfortunatelly💔🥹") 
+        else:
+            return True
+ 
+
+            
+        
+            
+    
+    

@@ -4,9 +4,6 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-# TODO: move to README
-# run tests with this commant -> py -m unittest -v tests.test_storage
-
 ROOT_DIR = Path(__file__).resolve().parents[1]
 SRC_DIR = ROOT_DIR / "src"
 if str(SRC_DIR) not in sys.path:

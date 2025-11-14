@@ -142,6 +142,7 @@ class ContactServiceTests(unittest.TestCase):
         mock_datetime.today.return_value = datetime(2025, 1, 1)
         self.storage.payload = {
             "contacts": [
+<<<<<<< HEAD
                 {"name": "Rudo", "birthday": "1999-01-01"},
                 {"name": "Zanka", "birthday": "1990-02-02"},
             ]
@@ -150,6 +151,14 @@ class ContactServiceTests(unittest.TestCase):
         with patch.object(
             self.service, "_load_contacts", return_value=self.storage.load()["contacts"]
         ):
+=======
+                {"name": "Rudo", "birthday": "01.01.1999"},
+                {"name": "Zanka", "birthday": "02.02.1990"}
+            ]
+        }
+
+        with patch.object(self.service, "_load_contacts", return_value=self.storage.load()["contacts"]):
+>>>>>>> origin/feature/birthdayList
             result = self.service.list()
 
         self.assertEqual(len(result), 2)
@@ -160,8 +169,13 @@ class ContactServiceTests(unittest.TestCase):
         mock_datetime.today.return_value = datetime(2025, 1, 1)
         mock_datetime.strptime.side_effect = lambda s, f: datetime.strptime(s, f)
         contacts = [
+<<<<<<< HEAD
             {"name": "Makima", "birthday": "1990-01-04"},
             {"name": "Reze", "birthday": "1991-12-31"},
+=======
+            {"name": "Makima", "birthday": "04.01.1990"},
+            {"name": "Reze", "birthday": "31.12.1991"}
+>>>>>>> origin/feature/birthdayList
         ]
 
         with patch.object(self.service, "_load_contacts", return_value=contacts):
@@ -175,13 +189,21 @@ class ContactServiceTests(unittest.TestCase):
     def test_list_moves_weekend_birthdays_to_monday(self, mock_datetime):
         mock_datetime.today.return_value = datetime(2025, 6, 6)  # Friday
         mock_datetime.strptime.side_effect = lambda s, f: datetime.strptime(s, f)
+<<<<<<< HEAD
         contacts = [{"name": "Angel", "birthday": "2000-06-07"}]  # Saturday
+=======
+        contacts = [{"name": "Angel", "birthday": "07.06.2000"}]  # Saturday
+>>>>>>> origin/feature/birthdayList
 
         with patch.object(self.service, "_load_contacts", return_value=contacts):
             result = self.service.list(lookup_days="3")
 
         self.assertEqual(len(result), 1)
+<<<<<<< HEAD
         self.assertEqual(result[0]["congrats_date"], "2025-06-09")
+=======
+        self.assertEqual(result[0]["congrats_date"], "09.06.2025")
+>>>>>>> origin/feature/birthdayList
 
     def test_list_raises_for_invalid_lookup_days(self):
         with patch.object(self.service, "_load_contacts", return_value=[]):
@@ -192,9 +214,15 @@ class ContactServiceTests(unittest.TestCase):
     def test_list_sorts_by_given_field(self, mock_datetime):
         mock_datetime.today.return_value = datetime(2025, 1, 1)
         contacts = [
+<<<<<<< HEAD
             {"name": "XENO", "birthday": "1990-01-01"},
             {"name": "Stanley", "birthday": "1990-02-02"},
             {"name": "Senku", "birthday": "1990-03-03"},
+=======
+            {"name": "XENO", "birthday": "01.01.1990"},
+            {"name": "Stanley", "birthday": "02.02.1990"},
+            {"name": "Senku", "birthday": "03.03.1990"}
+>>>>>>> origin/feature/birthdayList
         ]
 
         with patch.object(self.service, "_load_contacts", return_value=contacts):

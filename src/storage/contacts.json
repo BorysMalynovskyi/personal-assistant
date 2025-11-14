@@ -1,4 +1,5 @@
 {
+<<<<<<< HEAD
   "contacts": [
     {
       "id": "8f3c1d9e-5b12-4ca1-9e65-bf4a7e233ab1",
@@ -231,3 +232,8 @@
     }
   ]
 }
+=======
+  "contacts": [],
+  "notes": []
+}
+>>>>>>> origin/feature/birthdayList

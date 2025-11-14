@@ -11,25 +11,29 @@ from settings_dev import CONTACTS_DATA_PATH
 from storage import JSONStorage
 
 from functools import partial
-import difflib  
+import difflib
+
 from prompt_toolkit import PromptSession
 from prompt_toolkit.completion import NestedCompleter
 from prompt_toolkit.auto_suggest import AutoSuggestFromHistory
 
 
-def parse_input(user_input):    
+def parse_input(user_input):
     cmd, *args = user_input.split()
     cmd = cmd.strip().lower()
     return cmd, *args
 
 
-def _prompt(session: PromptSession, console: Console, message: str, *, required: bool = False) -> Optional[str]:
+def _prompt(
+    session: PromptSession, console: Console, message: str, *, required: bool = False
+) -> Optional[str]:
     while True:
         # Використовуємо session.prompt() замість input()
         value = session.prompt(message, completer=None, auto_suggest=None).strip()
         if value or not required:
             return value if value else None
         console.print("[bold red]Value is required.[/]")
+
 
 def _prompt_sequence(
     session: PromptSession,
@@ -61,23 +65,21 @@ def init_services() -> tuple[ContactService, Optional[NoteService]]:
 
 
 def get_closest_command(user_command, all_commands):
-
-    matches = difflib.get_close_matches(
-        user_command, all_commands, n=1, cutoff=0.6
-    )
+    matches = difflib.get_close_matches(user_command, all_commands, n=1, cutoff=0.6)
     if matches:
         return matches[0]
     return None
 
 
-def show_help(console: Console):
-
+def show_help():
     print_console = Console()
 
-    table = Table(title="Available Commands", show_header=True, header_style="bold magenta")
+    table = Table(
+        title="Available Commands", show_header=True, header_style="bold magenta"
+    )
 
     table.add_column("Command", style="cyan", width=20)
-    table.add_column("Description", style="green", overflow="fold") 
+    table.add_column("Description", style="green", overflow="fold")
 
     table.add_row("add-contact", "Add a new contact \\[name] \\[phone]")
     table.add_row("edit-contact", "Change a contact's phone \\[name] \\[old] \\[new]")
@@ -106,28 +108,34 @@ def run_cli(
     """
 
     all_commands = [
-        "add", "add-contact",
-        "edit", "edit-contact",
-        "list", "list-contacts",
-        "delete", "delete-contact",
+        "add",
+        "add-contact",
+        "edit",
+        "edit-contact",
+        "list",
+        "list-contacts",
+        "delete",
+        "delete-contact",
         "notes",
-        "add-note", "note-add",
-        "edit-note", "note-edit",
-        "list-notes", "note-list",
-        "delete-note", "note-delete",
-        "close", "exit",
-        "help"
+        "add-note",
+        "note-add",
+        "edit-note",
+        "note-edit",
+        "list-notes",
+        "note-list",
+        "delete-note",
+        "note-delete",
+        "close",
+        "exit",
+        "help",
     ]
     command_options = {command: None for command in all_commands}
     command_completer = NestedCompleter.from_nested_dict(command_options)
     command_session = PromptSession(
-        completer=command_completer,
-        auto_suggest=AutoSuggestFromHistory()
+        completer=command_completer, auto_suggest=AutoSuggestFromHistory()
     )
     # СЕСІЯ ДЛЯ ВВЕДЕННЯ ДАНИХ (проста, без підказок команд)
-    input_session = PromptSession(
-        auto_suggest=AutoSuggestFromHistory()
-    )
+    input_session = PromptSession(auto_suggest=AutoSuggestFromHistory())
     prompt_with_session = partial(_prompt, input_session, console)
     prompt_seq_with_session = partial(_prompt_sequence, input_session, console)
     # --- Кінець налаштування ---
@@ -157,9 +165,13 @@ def run_cli(
 
             # Contact commands
             if cmd in ["add", "add-contact"]:
-                contact_service.handle_add(console, prompt_with_session, prompt_seq_with_session)
+                contact_service.handle_add(
+                    console, prompt_with_session, prompt_seq_with_session
+                )
             elif cmd in ["edit", "edit-contact"]:
-                contact_service.handle_edit(console, prompt_with_session, prompt_seq_with_session)
+                contact_service.handle_edit(
+                    console, prompt_with_session, prompt_seq_with_session
+                )
             elif cmd in ["list", "list-contacts"]:
                 contact_service.handle_list(console, prompt_with_session)
             elif cmd in ["delete", "delete-contact"]:
@@ -167,15 +179,19 @@ def run_cli(
 
             # Note commands
             elif note_service and cmd in ["add-note", "note-add"]:
-                note_service.handle_add(console, prompt_with_session, prompt_seq_with_session)
+                note_service.handle_add(
+                    console, prompt_with_session, prompt_seq_with_session
+                )
             elif note_service and cmd in ["edit-note", "note-edit"]:
-                note_service.handle_edit(console, prompt_with_session, prompt_seq_with_session)
+                note_service.handle_edit(
+                    console, prompt_with_session, prompt_seq_with_session
+                )
             elif note_service and cmd in ["list-notes", "note-list"]:
                 note_service.handle_list(console)
             elif note_service and cmd in ["delete-note", "note-delete"]:
                 note_service.handle_delete(console, prompt_with_session)
             elif cmd == "help":
-                show_help(console)
+                show_help()
 
             elif cmd in ["close", "exit"]:
                 # TODO: Додати логіку збереження тут

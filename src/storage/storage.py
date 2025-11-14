@@ -52,7 +52,9 @@ class JSONStorage:
         payload = self._normalize_payload(data, base=existing)
         self._write_json(self.path, payload)
 
-    def _normalize_payload(self, data: Dict[str, Any], base: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    def _normalize_payload(
+        self, data: Dict[str, Any], base: Optional[Dict[str, Any]] = None
+    ) -> Dict[str, Any]:
         """Ensure mandatory keys exist and have the expected types."""
         if not isinstance(data, dict):
             raise ValueError("Storage payload must be a dict.")

@@ -6,14 +6,14 @@ from typing import Any, Callable, Dict, List, Optional, Union
 from rich.console import Console
 from rich.table import Table
 
-from models import Contact
-from utils import generate_id, now
-from services.validation import (
+from ..models import Contact
+from ..utils import generate_id, now
+from .validation import (
     InvalidEmailException,
     InvalidPhoneException,
     Validation,
 )
-from utils.utils import DATE_FORMAT, sort
+from ..utils.utils import DATE_FORMAT, sort
 
 
 PromptFn = Callable[..., Optional[str]]

@@ -1,14 +1,13 @@
 from __future__ import annotations
 
-from pathlib import Path
 from typing import Optional
 
 from rich.console import Console
 from rich.table import Table
 
-from services import ContactService, NoteService
-from settings_dev import CONTACTS_DATA_PATH
-from storage import JSONStorage
+from .services import ContactService, NoteService
+from .settings_dev import CONTACTS_DATA_PATH
+from .storage import JSONStorage
 
 from functools import partial
 import difflib
@@ -55,7 +54,7 @@ def _prompt_sequence(
 
 def init_services() -> tuple[ContactService, Optional[NoteService]]:
     """Instantiate storages and services so the app can start from persisted data."""
-    shared_storage = JSONStorage(Path(CONTACTS_DATA_PATH).expanduser())
+    shared_storage = JSONStorage(CONTACTS_DATA_PATH.expanduser())
     contact_service = ContactService(shared_storage)
     try:
         note_service = NoteService(shared_storage)

@@ -3,9 +3,9 @@
 from typing import List, Optional, Dict, Any
 from dataclasses import asdict
 from datetime import datetime
-from models import Note
-from utils import generate_id
-from utils.utils import now
+from ..models import Note
+from ..utils import generate_id
+from ..utils.utils import now
 
 
 class NoteService:

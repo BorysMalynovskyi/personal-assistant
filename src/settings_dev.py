@@ -1,1 +1,3 @@
-CONTACTS_DATA_PATH: str = "personal-assistant/src/storage/contacts.json"
+from pathlib import Path
+
+CONTACTS_DATA_PATH: Path = Path(__file__).resolve().parent / "storage" / "contacts.json"

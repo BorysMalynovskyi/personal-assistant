@@ -177,7 +177,7 @@ def run_cli(
             elif note_service and cmd in ["delete-note", "note-delete"]:
                 note_service.handle_delete(console, prompt_with_session)
             elif cmd == "help":
-                show_help()
+                show_help(console)
 
             elif cmd in ["close", "exit"]:
                 console.print("[bold cyan]Bye![/]")
@@ -193,6 +193,7 @@ def run_cli(
                     console.print(f"[bold red]Unknown command: {cmd}[/]")
 
         except (KeyboardInterrupt, EOFError):
+            # Обробка Ctrl+C / Ctrl+D
             console.print("\n[bold cyan]Bye![/]")
             break
         except Exception as exc:  # noqa: BLE001

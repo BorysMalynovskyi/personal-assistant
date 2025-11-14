@@ -9,6 +9,7 @@ from rich.table import Table
 from ..models import Contact
 from ..utils import generate_id, now
 from .validation import (
+    InvalidBirthdayException,
     InvalidEmailException,
     InvalidPhoneException,
     Validation,
@@ -81,6 +82,19 @@ class ContactService:
                 self.validator.validate_email(email)
             except InvalidEmailException as exc:
                 raise ValueError(f"emails[{idx_value}]: {exc}") from exc
+        return normalized
+
+    def _normalize_and_validate_birthday(
+        self, raw_value: Optional[str]
+    ) -> Optional[str]:
+        """Strip optional birthday value and ensure it is a valid date."""
+        normalized = self._clean_optional_string(raw_value, "birthday")
+        if normalized is None:
+            return None
+        try:
+            self.validator.validate_birthday(normalized)
+        except InvalidBirthdayException as exc:
+            raise ValueError(f"birthday: {exc}") from exc
         return normalized
 
     def _is_name_unique(
@@ -159,7 +173,7 @@ class ContactService:
             raise ValueError(f"Contact '{name}' already exists.")
 
         normalized_address = self._clean_optional_string(address, "address")
-        normalized_birthday = self._clean_optional_string(birthday, "birthday")
+        normalized_birthday = self._normalize_and_validate_birthday(birthday)
         normalized_phones = self._normalize_and_validate_phones(phones)
         normalized_emails = self._normalize_and_validate_emails(emails)
 
@@ -341,7 +355,7 @@ class ContactService:
 
         for field, normalized_value in (
             ("address", self._clean_optional_string(contact.address, "address")),
-            ("birthday", self._clean_optional_string(contact.birthday, "birthday")),
+            ("birthday", self._normalize_and_validate_birthday(contact.birthday)),
         ):
             current_value = entry.get(field)
             if current_value is not None and not isinstance(current_value, str):

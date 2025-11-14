@@ -2,7 +2,7 @@
 
 from typing import List, Optional, Dict, Any
 from dataclasses import asdict
-from datetime import datetime
+from datetime import datetime, timedelta
 from ..models import Note
 from ..utils import generate_id
 from ..utils.utils import now
@@ -312,3 +312,99 @@ class NoteService:
             console.print("[bold red]Please enter a valid number.[/]")
         except (OSError, KeyError) as e:
             console.print(f"[bold red]Error deleting note: {e}[/]")
+            
+    
+    #Mariia Ruda - Search notes 📝
+    
+    # to work with keywords for dates? like..fast dial
+    def keyword_to_date(keyword: str) -> datetime.date:
+        keyword = keyword.lower()  # на всяк випадок робимо lowercase
+        today = datetime.today().date()
+
+        if keyword == "today":
+           return today
+        elif keyword == "yesterday":
+            return today - timedelta(days=1)
+        else:
+            try:
+                return datetime.strptime(keyword, "%Y-%m-%d").date()
+            except ValueError:
+                raise ValueError(f"[red on red]Can't recognize a date 🔍👀 Try YYYY-MM-DD")
+            
+    #filter search
+    def filter(self, user, search_key prompt_func, console):
+        notes = self._load_notes()
+        results=[]
+        if user == "content":
+            results += [note for note in notes if note["text"]==search_key]
+            if results:
+                print("[magenta on bright_white] 🥳 I've found: [/]")
+                for i, note in enumerate(results,1):
+                    print(f"{i}.([magenta on bright_white]{note['text']}[/])")
+            else:
+                print("[bright_black on bright_black]I've found...nothing. unfortunatelly 🥹[/]")
+        else:
+            results += [note for note in notes if note[user].date()==search_key]
+            if results:
+                print('[magenta on bright_white] 🥳 I have found: [/]')
+                for i, note in enumerate(results,1):
+                    print(f"{i}. {note['text']} ([magenta on bright_white]{note[user].strftime('%Y-%m-%d')}[/])")
+                                        # ШО РОБИТИ З РЕЗУЛЬТАТАМИ
+        return results
+           
+            
+    #SEARCH_loop
+    def search_loop(self, parameter:str,query, prompt_func):
+        while True:
+            search_results=self.filter(parameter,query)
+            if not search_results:
+                
+                choice=prompt_func(f"""[bright_blue on bright_blue]You can:[/]
+                            [bright_green on bright_green]1[/] - Try again(same parameter)
+                            [bold white on bright_magenta]2[/] - Return to Seacrh 🏠
+                            [bright_red on bright_red]3[/] - Quit Search 💃🏾""")
+                if choice=="1":
+                    continue
+                elif choice=="2":
+                    break
+                else:
+                    return "exit"
+            else:
+                return search_results
+          
+                      
+    #SEARCH_main #search.homepage
+    def notes_search(self, console, prompt_func):
+        
+        while True:
+        
+            print(f"""[bold white on bright_magenta]You are in Search: Notes 🔎 listed below are search parameters 👇👇👇 [/]
+                                                                                                                            
+                [bright_green on green]content[/]   [magenta on bright_white]created_at[/]   [bright_yellow on bright_yellow]updated_at[/]     
+                """)
+            
+            user = prompt_func(f"[bright_blue on bright_blue]Please enter a name of parameter 👉👉👉[/]", required=True).strip().lower()
+            
+            match user:
+                case 'content':
+                    console.print(f"""[bright_green on bright_green] Search in content 🔎  👇👇👇 [/]
+                                                                                                                                    
+                        """)
+                    search_key=prompt_func(f"[bright_green on bright_green]Please enter a keyword  👉👉👉[/]", required=True).strip()
+                    self.search_loop(user,search_key)
+                    
+                case 'created_at'| 'updated_at':
+                    console.print(f"""[magenta on bright_white] You are in Search by date in Notes 🔎 this is what you can type 👇👇👇 [/]
+                                                                                                                                
+                            [magenta on bright_white]today[/]   [magenta on bright_white]yesterday[/]   [magenta on bright_white]YYYY-MM-DD[/]     
+                            """) 
+                        
+                    search_key=self.keyword_to_date(prompt_func(f"[magenta on bright_white]Please enter a date 👉👉👉[/]", required=True).strip())                    
+                    self.search_loop(user,search_key)
+                case _:
+                    console.print(f"[bright_black on bright_black]Nothing seems to match provided key...[/]")
+     
+                     
+                      
+                            
+            

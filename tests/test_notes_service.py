@@ -15,6 +15,7 @@ from services.notes import NoteService  # noqa: E402
 
 class MemoryStorage:
     """In-memory stand-in for JSONStorage used by NoteService."""
+
     def __init__(self, seed=None):
         self.payload = seed or {"contacts": [], "notes": []}
 
@@ -29,7 +30,6 @@ class MemoryStorage:
 
 
 class NoteServiceTests(unittest.TestCase):
-
     def setUp(self):
         self.storage = MemoryStorage()
         self.service = NoteService(self.storage)
@@ -37,8 +37,7 @@ class NoteServiceTests(unittest.TestCase):
     def test_add_normalizes_fields_and_sets_timestamps(self):
         with patch("services.notes.now", return_value="2024-01-01T00:00:00Z"):
             note = self.service.add(
-                text="  My first note  ",
-                tags=[" work ", " important ", ""]
+                text="  My first note  ", tags=[" work ", " important ", ""]
             )
         self.assertEqual(note.text, "My first note")
         self.assertEqual(note.tags, ["work", "important"])
@@ -91,13 +90,16 @@ class NoteServiceTests(unittest.TestCase):
         # Filter by single tag
         work_notes = self.service.list(tags=["work"])
         self.assertEqual(len(work_notes), 2)
-        
+
         # Filter by multiple tags (OR logic)
         personal_notes = self.service.list(tags=["personal"])
         self.assertEqual(len(personal_notes), 2)
 
     def test_list_sorts_by_created_date(self):
-        with patch("services.notes.now", side_effect=["2024-01-01T00:00:00Z", "2024-01-02T00:00:00Z"]):
+        with patch(
+            "services.notes.now",
+            side_effect=["2024-01-01T00:00:00Z", "2024-01-02T00:00:00Z"],
+        ):
             with patch("services.notes.generate_id", side_effect=["n_1", "n_2"]):
                 self.service.add("First note")
                 self.service.add("Second note")
@@ -188,7 +190,7 @@ class NoteServiceTests(unittest.TestCase):
     def test_storage_corruption_handling(self):
         # Test that service handles corrupted storage gracefully
         self.storage.payload = {"contacts": [], "notes": "invalid"}
-        
+
         # Most operations should fail gracefully
         with self.assertRaises(ValueError):
             self.service.list()
@@ -209,7 +211,9 @@ class NoteServiceTests(unittest.TestCase):
         self.assertEqual(len(work_notes), 2)
 
         # Edit a note
-        updated_note = self.service.edit(note2.id, text="Updated shopping list", tags=["personal", "urgent"])
+        updated_note = self.service.edit(
+            note2.id, text="Updated shopping list", tags=["personal", "urgent"]
+        )
         self.assertEqual(updated_note.text, "Updated shopping list")
         self.assertEqual(updated_note.tags, ["personal", "urgent"])
 
@@ -220,7 +224,7 @@ class NoteServiceTests(unittest.TestCase):
         # Verify final state
         final_notes = self.service.list()
         self.assertEqual(len(final_notes), 2)
-        
+
         note_texts = [note.text for note in final_notes]
         self.assertIn("Updated shopping list", note_texts)
         self.assertIn("Project ideas", note_texts)

@@ -1,5 +1,5 @@
 """Models"""
-from .contact import *
-from .note import *
+from .contact import Contact
+from .note import Note
 
 __all__ = ["Contact", "Note"]

@@ -14,6 +14,7 @@ from services.contacts import ContactService  # noqa: E402
 
 class MemoryStorage:
     """In-memory stand-in for JSONStorage used by ContactService."""
+
     def __init__(self, seed=None):
         self.payload = seed or {"contacts": []}
 
@@ -25,7 +26,6 @@ class MemoryStorage:
 
 
 class ContactServiceTests(unittest.TestCase):
-
     def setUp(self):
         self.storage = MemoryStorage()
         self.service = ContactService(self.storage)
@@ -113,11 +113,13 @@ class ContactServiceTests(unittest.TestCase):
         self.storage.payload = {
             "contacts": [
                 {"name": "Rudo", "birthday": "1999-01-01"},
-                {"name": "Zanka", "birthday": "1990-02-02"}
+                {"name": "Zanka", "birthday": "1990-02-02"},
             ]
         }
 
-        with patch.object(self.service, "_load_contacts", return_value=self.storage.load()["contacts"]):
+        with patch.object(
+            self.service, "_load_contacts", return_value=self.storage.load()["contacts"]
+        ):
             result = self.service.list()
 
         self.assertEqual(len(result), 2)
@@ -129,7 +131,7 @@ class ContactServiceTests(unittest.TestCase):
         mock_datetime.strptime.side_effect = lambda s, f: datetime.strptime(s, f)
         contacts = [
             {"name": "Makima", "birthday": "1990-01-04"},
-            {"name": "Reze", "birthday": "1991-12-31"}
+            {"name": "Reze", "birthday": "1991-12-31"},
         ]
 
         with patch.object(self.service, "_load_contacts", return_value=contacts):
@@ -162,7 +164,7 @@ class ContactServiceTests(unittest.TestCase):
         contacts = [
             {"name": "XENO", "birthday": "1990-01-01"},
             {"name": "Stanley", "birthday": "1990-02-02"},
-            {"name": "Senku", "birthday": "1990-03-03"}
+            {"name": "Senku", "birthday": "1990-03-03"},
         ]
 
         with patch.object(self.service, "_load_contacts", return_value=contacts):

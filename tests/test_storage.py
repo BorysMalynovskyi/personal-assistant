@@ -21,7 +21,9 @@ class JSONStorageTests(unittest.TestCase):
         self.addCleanup(self._tmp.cleanup)
         self.tmp_path = Path(self._tmp.name)
         self.storage_path = self.tmp_path / "data.json"
-        self.storage_path.write_text(json.dumps({"contacts": [], "notes": []}), encoding="utf-8")
+        self.storage_path.write_text(
+            json.dumps({"contacts": [], "notes": []}), encoding="utf-8"
+        )
         self.storage = JSONStorage(self.storage_path)
 
     def test_save_creates_file_and_backup(self) -> None:

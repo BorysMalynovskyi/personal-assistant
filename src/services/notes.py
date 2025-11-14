@@ -174,8 +174,8 @@ class NoteService:
         try:
             tags_input = prompt_sequence_func("Tags filter (comma-separated, optional): ")
             tags = tags_input if tags_input else None
-            sort_input, *_ = prompt_sequence_func("Sort filter (created[default]/text) (optional): ")
-            sort = sort_input if sort_input else 'created'
+            sort_input = prompt_sequence_func("Sort filter (created[default]/text) (optional): ")
+            sort, *_ = sort_input if sort_input else 'created'
             notes = self.list_by_tag(tags, sort)
             if not notes:
                 console.print("[bold yellow]No notes found.[/]")

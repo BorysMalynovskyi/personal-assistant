@@ -7,7 +7,12 @@ from rich.console import Console
 from rich.table import Table
 
 from models import Contact
-from utils import generate_id, now, sort, DATE_FORMAT
+from utils import generate_id, now
+from services.validation import (
+    InvalidEmailException,
+    InvalidPhoneException,
+    Validation,
+)
 
 
 PromptFn = Callable[..., Optional[str]]
@@ -17,9 +22,10 @@ PromptSequenceFn = Callable[[str], Optional[List[str]]]
 class ContactService:
     EDITABLE_FIELDS = frozenset({"name", "address", "birthday", "phones", "emails"})
 
-    def __init__(self, storage):
+    def __init__(self, storage, validator: Optional[Validation] = None):
         """Keep a minimal reference to storage."""
         self.storage = storage
+        self.validator = validator or Validation()
 
     @staticmethod
     def _clean_optional_string(
@@ -51,6 +57,30 @@ class ContactService:
                 raise ValueError(f"{field_name}[{idx_value}] cannot be empty.")
             cleaned_items.append(cleaned)
         return cleaned_items
+
+    def _normalize_and_validate_phones(
+        self, raw_values: Optional[List[str]]
+    ) -> List[str]:
+        """Normalize phone list and ensure each entry matches expected format."""
+        normalized = self._clean_string_sequence(raw_values, "phones")
+        for idx_value, phone in enumerate(normalized, start=1):
+            try:
+                self.validator.validate_phone(phone)
+            except InvalidPhoneException as exc:
+                raise ValueError(f"phones[{idx_value}]: {exc}") from exc
+        return normalized
+
+    def _normalize_and_validate_emails(
+        self, raw_values: Optional[List[str]]
+    ) -> List[str]:
+        """Normalize email list and ensure each entry matches expected format."""
+        normalized = self._clean_string_sequence(raw_values, "emails")
+        for idx_value, email in enumerate(normalized, start=1):
+            try:
+                self.validator.validate_email(email)
+            except InvalidEmailException as exc:
+                raise ValueError(f"emails[{idx_value}]: {exc}") from exc
+        return normalized
 
     def _is_name_unique(
         self,
@@ -129,8 +159,8 @@ class ContactService:
 
         normalized_address = self._clean_optional_string(address, "address")
         normalized_birthday = self._clean_optional_string(birthday, "birthday")
-        normalized_phones = self._clean_string_sequence(phones, "phones")
-        normalized_emails = self._clean_string_sequence(emails, "emails")
+        normalized_phones = self._normalize_and_validate_phones(phones)
+        normalized_emails = self._normalize_and_validate_emails(emails)
 
         contact = Contact(
             id=generate_id(""),
@@ -154,8 +184,14 @@ class ContactService:
         name = prompt("Name: ", required=True)
         address = prompt("Address (optional): ")
         birthday = prompt("Birthday YYYY-MM-DD (optional): ")
-        phones = prompt_sequence("Phones (comma-separated, blank=skip): ")
-        emails = prompt_sequence("Emails (comma-separated, blank=skip): ")
+        phones = prompt_sequence(
+            "Phones (comma-separated, blank=skip): ",
+            hint="Use digits with optional '+' prefix, 9-12 digits per phone.",
+        )
+        emails = prompt_sequence(
+            "Emails (comma-separated, blank=skip): ",
+            hint="Provide valid addresses like user@example.com.",
+        )
 
         contact = self.add(
             name=name or "",
@@ -315,8 +351,8 @@ class ContactService:
                 pending_changes[field] = normalized_value
 
         for field, normalized_list in (
-            ("phones", self._clean_string_sequence(contact.phones, "phones")),
-            ("emails", self._clean_string_sequence(contact.emails, "emails")),
+            ("phones", self._normalize_and_validate_phones(contact.phones)),
+            ("emails", self._normalize_and_validate_emails(contact.emails)),
         ):
             current_value = entry.get(field)
             if current_value is None:
@@ -369,12 +405,18 @@ class ContactService:
             contact.birthday = birthday
             has_updates = True
 
-        phones = prompt_sequence("New phones (comma-separated, blank=skip): ")
+        phones = prompt_sequence(
+            "New phones (comma-separated, blank=skip): ",
+            hint="Use digits with optional '+' prefix, 9-12 digits per phone.",
+        )
         if phones is not None:
             contact.phones = phones
             has_updates = True
 
-        emails = prompt_sequence("New emails (comma-separated, blank=skip): ")
+        emails = prompt_sequence(
+            "New emails (comma-separated, blank=skip): ",
+            hint="Provide valid addresses like user@example.com.",
+        )
         if emails is not None:
             contact.emails = emails
             has_updates = True

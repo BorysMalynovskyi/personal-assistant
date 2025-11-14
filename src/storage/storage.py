@@ -3,7 +3,12 @@ import os
 import shutil
 import tempfile
 from pathlib import Path
-from typing import Dict, Any, Optional
+from typing import Dict, Any, Optional, TypedDict, List
+
+
+class StoragePayload(TypedDict):
+    contacts: List[Dict[str, Any]]
+    notes: List[Dict[str, Any]]
 
 
 class JSONStorage:
@@ -22,7 +27,7 @@ class JSONStorage:
             raise FileNotFoundError(f"Storage file not found: {self.path}")
         self.backup_path = self.path.with_suffix(self.path.suffix + ".bak")
 
-    def load(self) -> Dict[str, Any]:
+    def load(self) -> StoragePayload:
         """
         Load JSON data from the main storage file.
 
@@ -53,13 +58,13 @@ class JSONStorage:
         self._write_json(self.path, payload)
 
     def _normalize_payload(
-        self, data: Dict[str, Any], base: Optional[Dict[str, Any]] = None
-    ) -> Dict[str, Any]:
+        self, data: Dict[str, Any], base: Optional[StoragePayload] = None
+    ) -> StoragePayload:
         """Ensure mandatory keys exist and have the expected types."""
         if not isinstance(data, dict):
             raise ValueError("Storage payload must be a dict.")
 
-        payload: Dict[str, Any] = {
+        payload: StoragePayload = {
             "contacts": [],
             "notes": [],
         }
@@ -87,7 +92,7 @@ class JSONStorage:
     def _ensure_parent_dir(self, path: Path) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
 
-    def _read_json(self, path: Path) -> Optional[Dict[str, Any]]:
+    def _read_json(self, path: Path) -> Optional[StoragePayload]:
         try:
             with path.open("r", encoding="utf-8") as fp:
                 payload = json.load(fp)
@@ -101,7 +106,7 @@ class JSONStorage:
         except ValueError:
             return None
 
-    def _write_json(self, path: Path, payload: Dict[str, Any]) -> None:
+    def _write_json(self, path: Path, payload: StoragePayload) -> None:
         self._ensure_parent_dir(path)
         serialized = json.dumps(payload, indent=2, ensure_ascii=False)
 

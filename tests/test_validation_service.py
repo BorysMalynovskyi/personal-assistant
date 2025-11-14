@@ -1,6 +1,7 @@
 import unittest
 from src.services.validation import (
     Validation,
+    InvalidBirthdayException,
     InvalidEmailException,
     InvalidPhoneException,
 )
@@ -94,6 +95,34 @@ class TestValidation(unittest.TestCase):
                 InvalidEmailException, msg=f"INVALID email passed: {email}"
             ):
                 self.validate.validate_email(email)
+
+    # ===== BIRTHDAY VALIDATION =====
+    def test_valid_birthdays(self):
+        valid_birthdays = ["1990-01-01", "2000-02-29", "2024-12-31"]
+        for birthday in valid_birthdays:
+            try:
+                self.validate.validate_birthday(birthday)
+            except InvalidBirthdayException:
+                self.fail(f"VALID birthday failed: {birthday}")
+
+    def test_invalid_birthdays(self):
+        invalid_birthdays = [
+            "",
+            "   ",
+            "1990-13-01",
+            "1990-00-10",
+            "1990-02-30",
+            "1991-04-31",
+            "90-01-01",
+            "1990/01/01",
+            "1990.01.01",
+            "1990-1-01",
+        ]
+        for birthday in invalid_birthdays:
+            with self.assertRaises(
+                InvalidBirthdayException, msg=f"INVALID birthday passed: {birthday}"
+            ):
+                self.validate.validate_birthday(birthday)
 
 
 if __name__ == "__main__":

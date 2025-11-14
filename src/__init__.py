@@ -1,1 +1,0 @@
-"""Personal Assistant application package."""

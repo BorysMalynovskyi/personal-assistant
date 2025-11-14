@@ -9,6 +9,7 @@ ROOT_DIR = Path(__file__).resolve().parents[1]
 SRC_DIR = ROOT_DIR / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
+    
 from services.contacts import ContactService  # noqa: E402
 
 
@@ -63,6 +64,10 @@ class ContactServiceTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.service.add(name="Emaily", emails=["invalid@"])
 
+    def test_add_rejects_invalid_birthday(self):
+        with self.assertRaises(ValueError):
+            self.service.add(name="Birthday", birthday="1990-02-30")
+
     def test_edit_updates_selected_fields(self):
         with patch("services.contacts.now") as mocked_now, patch(
             "models.contact.now", return_value="2024-01-01T00:00:00Z"
@@ -91,6 +96,12 @@ class ContactServiceTests(unittest.TestCase):
     def test_edit_rejects_invalid_email_format(self):
         contact = self.service.add(name="Julia", emails=["julia@example.com"])
         contact.emails = ["bad@@domain"]
+        with self.assertRaises(ValueError):
+            self.service.edit(contact)
+
+    def test_edit_rejects_invalid_birthday(self):
+        contact = self.service.add(name="Ken", birthday="1990-01-01")
+        contact.birthday = "1990-02-30"
         with self.assertRaises(ValueError):
             self.service.edit(contact)
 

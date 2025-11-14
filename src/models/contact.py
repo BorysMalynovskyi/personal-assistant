@@ -5,6 +5,8 @@ from ..utils import now
 
 @dataclass
 class Contact:
+    """Represents an address-book entry with optional channels."""
+
     id: str
     name: str
     address: Optional[str] = None

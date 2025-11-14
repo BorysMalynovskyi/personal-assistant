@@ -18,32 +18,22 @@ from prompt_toolkit.auto_suggest import AutoSuggestFromHistory
 
 
 def parse_input(user_input):
+    """Split raw CLI input into a normalized command and trailing args."""
     cmd, *args = user_input.split()
     cmd = cmd.strip().lower()
     return cmd, *args
 
 
-def _prompt(
-    session: PromptSession, console: Console, message: str, *, required: bool = False
-) -> Optional[str]:
+def _prompt(session: PromptSession, console: Console, message: str, *, required: bool = False) -> Optional[str]:
     while True:
-        # Використовуємо session.prompt() замість input()
         value = session.prompt(message, completer=None, auto_suggest=None).strip()
         if value or not required:
             return value if value else None
         console.print("[bold red]Value is required.[/]")
 
 
-def _prompt_sequence(
-    session: PromptSession,
-    console: Console,
-    message: str,
-    *,
-    hint: Optional[str] = None,
-) -> Optional[list[str]]:
+def _prompt_sequence(session: PromptSession, console: Console, message: str) -> Optional[list[str]]:
     # Використовуємо session.prompt() замість input()
-    if hint:
-        console.print(f"[dim]{hint}[/]")
     raw = session.prompt(message, completer=None, auto_suggest=None).strip()
     if not raw:
         return None
@@ -64,34 +54,35 @@ def init_services() -> tuple[ContactService, Optional[NoteService]]:
 
 
 def get_closest_command(user_command, all_commands):
-    matches = difflib.get_close_matches(user_command, all_commands, n=1, cutoff=0.6)
+
+    matches = difflib.get_close_matches(
+        user_command, all_commands, n=1, cutoff=0.6
+    )
     if matches:
         return matches[0]
     return None
 
 
-def show_help():
+def show_help(console: Console):
+
     print_console = Console()
 
-    table = Table(
-        title="Available Commands", show_header=True, header_style="bold magenta"
-    )
+    table = Table(title="Available Commands", show_header=True, header_style="bold magenta")
 
     table.add_column("Command", style="cyan", width=20)
     table.add_column("Description", style="green", overflow="fold")
 
-    table.add_row("add-contact", "Add a new contact \\[name] \\[phone]")
-    table.add_row("edit-contact", "Change a contact's phone \\[name] \\[old] \\[new]")
-    table.add_row("list-contacts", "Show all contacts")
-    table.add_row("delete-contact", "Delete a contact \\[name]")
-    table.add_row("notes", "Legacy command (deprecated)")
+    table.add_row("add-contact", "Add a new contact")
+    table.add_row("edit-contact", "Change existing contact")
+    table.add_row("list-contacts", "Show all contacts or show upcoming birthdays")
+    table.add_row("delete-contact", "Delete a contact")
     table.add_row("", "")
-    table.add_row("add-note", "Add a new note \\[text]")
-    table.add_row("edit-note", "Edit a note \\[id] \\[new text]")
+    table.add_row("add-note", "Add a new note")
+    table.add_row("edit-note", "Edit a note")
     table.add_row("list-notes", "Show all notes")
-    table.add_row("delete-note", "Delete a note \\[id]")
+    table.add_row("delete-note", "Delete a note")
     table.add_row("", "")
-    table.add_row("help", "Show this help table")
+    table.add_row("help", "Show the help table")
     table.add_row("close / exit", "Exit the program")
 
     print_console.print(table)
@@ -133,21 +124,20 @@ def run_cli(
     command_session = PromptSession(
         completer=command_completer, auto_suggest=AutoSuggestFromHistory()
     )
-    # СЕСІЯ ДЛЯ ВВЕДЕННЯ ДАНИХ (проста, без підказок команд)
     input_session = PromptSession(auto_suggest=AutoSuggestFromHistory())
     prompt_with_session = partial(_prompt, input_session, console)
     prompt_seq_with_session = partial(_prompt_sequence, input_session, console)
     # --- Кінець налаштування ---
 
     if note_service:
-        console.print("[bold cyan]Available commands:[/]")
+        console.print("[bold cyan]Available commands[/]")
         console.print(
             "[bold cyan]Contacts:[/] add-contact, edit-contact, list-contacts, delete-contact"
         )
         console.print(
             "[bold cyan]Notes:[/] add-note, edit-note, list-notes, delete-note"
         )
-        console.print("[bold cyan]General:[/] exit")
+        console.print("[bold cyan]General:[/] help, exit")
     else:
         console.print(
             "[bold cyan]Available commands: add-contact, edit-contact, list-contacts, delete-contact, exit[/]"
@@ -162,7 +152,6 @@ def run_cli(
 
             cmd, *args = parse_input(user_input)
 
-            # Contact commands
             if cmd in ["add", "add-contact"]:
                 contact_service.handle_add(
                     console, prompt_with_session, prompt_seq_with_session
@@ -176,7 +165,6 @@ def run_cli(
             elif cmd in ["delete", "delete-contact"]:
                 contact_service.handle_delete(console, prompt_with_session)
 
-            # Note commands
             elif note_service and cmd in ["add-note", "note-add"]:
                 note_service.handle_add(
                     console, prompt_with_session, prompt_seq_with_session
@@ -186,16 +174,13 @@ def run_cli(
                     console, prompt_with_session, prompt_seq_with_session
                 )
             elif note_service and cmd in ["list-notes", "note-list"]:
-                note_service.handle_list(console)
+                note_service.handle_list(console, prompt_seq_with_session)
             elif note_service and cmd in ["delete-note", "note-delete"]:
                 note_service.handle_delete(console, prompt_with_session)
             elif cmd == "help":
-                show_help()
+                show_help(console)
 
             elif cmd in ["close", "exit"]:
-                # TODO: Додати логіку збереження тут
-                # contact_service.storage.save(contact_service.contacts)
-                # note_service.storage.save(note_service.notes)
                 console.print("[bold cyan]Bye![/]")
                 break
 
@@ -209,8 +194,6 @@ def run_cli(
                     console.print(f"[bold red]Unknown command: {cmd}[/]")
 
         except (KeyboardInterrupt, EOFError):
-            # Обробка Ctrl+C / Ctrl+D
-            # TODO: Додати логіку збереження тут
             console.print("\n[bold cyan]Bye![/]")
             break
         except Exception as exc:  # noqa: BLE001
@@ -218,6 +201,7 @@ def run_cli(
 
 
 def main() -> tuple[ContactService, Optional[NoteService]]:
+    """Boot the services, notify the user, and start the CLI loop."""
     console = Console()
     contact_service, note_service = init_services()
     console.print("[bold green]Personal Assistant ready.[/]")

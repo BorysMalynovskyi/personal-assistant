@@ -176,9 +176,6 @@ def run_cli(
                 show_help(console)
 
             elif cmd in ["close", "exit"]:
-                # TODO: Додати логіку збереження тут
-                # contact_service.storage.save(contact_service.contacts)
-                # note_service.storage.save(note_service.notes)
                 console.print("[bold cyan]Bye![/]")
                 break
             
@@ -193,7 +190,6 @@ def run_cli(
         
         except (KeyboardInterrupt, EOFError):
             # Обробка Ctrl+C / Ctrl+D
-            # TODO: Додати логіку збереження тут
             console.print("\n[bold cyan]Bye![/]")
             break
         except Exception as exc:  # noqa: BLE001

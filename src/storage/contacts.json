@@ -1,5 +1,4 @@
 {
-<<<<<<< HEAD
   "contacts": [
     {
       "id": "8f3c1d9e-5b12-4ca1-9e65-bf4a7e233ab1",
@@ -92,7 +91,6 @@
       "updated_at": "2025-02-01T13:01:27"
     },
     {
-<<<<<<< HEAD
       "id": "c1084698-1415-4c64-bf11-360fdb4ae9e3",
       "name": "Liliia Pavlenko",
       "address": "50 Forest Ave, Chernihiv",
@@ -101,62 +99,6 @@
       "birthday": "1996-08-19",
       "created_at": "2025-02-01T13:22:11",
       "updated_at": "2025-02-01T13:22:11"
-=======
-      "id": "a3dcd6ccaa",
-      "name": "gfhfg",
-      "address": "fgh",
-      "phones": [
-        "fgh"
-      ],
-      "emails": [
-        "dfg"
-      ],
-      "birthday": "fgh",
-      "created_at": "2025-11-13T14:03:49.798938+00:00",
-      "updated_at": "2025-11-13T14:03:49.798962+00:00"
-    },
-    {
-      "id": "e381380430",
-      "name": "sdfsf",
-      "address": "dfgdgf",
-      "phones": [
-        "35434534"
-      ],
-      "emails": [
-        "sfsdfdsf"
-      ],
-      "birthday": "werwe",
-      "created_at": "2025-11-13T20:16:08.611773+00:00",
-      "updated_at": "2025-11-13T20:16:08.611796+00:00"
-    },
-    {
-      "id": "0e3d324290",
-      "name": "sdfdf@",
-      "address": "fghfh@",
-      "phones": [
-        "654654654"
-      ],
-      "emails": [
-        "lkjk@"
-      ],
-      "birthday": null,
-      "created_at": "2025-11-14T06:56:54.952274+00:00",
-      "updated_at": "2025-11-14T06:56:54.952303+00:00"
-    },
-    {
-      "id": "a3e5d3d478",
-      "name": "dgfgdfg",
-      "address": "dfgfdggf",
-      "phones": [
-        "dfggfd"
-      ],
-      "emails": [
-        "dfgdgf"
-      ],
-      "birthday": "dfgdf@",
-      "created_at": "2025-11-14T08:29:16.764810+00:00",
-      "updated_at": "2025-11-14T08:29:16.764835+00:00"
->>>>>>> origin/andriy-autocomplete
     }
   ],
   "notes": [
@@ -232,8 +174,3 @@
     }
   ]
 }
-=======
-  "contacts": [],
-  "notes": []
-}
->>>>>>> origin/feature/birthdayList

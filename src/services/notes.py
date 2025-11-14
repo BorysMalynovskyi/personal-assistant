@@ -51,7 +51,7 @@ class NoteService:
 
         timestamp = now()
         note = Note(
-            id=generate_id("n_"),
+            id=generate_id(),
             text=cleaned_text,
             created_at=timestamp,
             updated_at=timestamp,
@@ -78,7 +78,7 @@ class NoteService:
         """List notes filtered by tags and sorted by 'created' or 'text'."""
         # Work by Volodymyr Yusyp beneath (Filter by tags)
         payload: dict = self.storage.load()
-        notes: list[Note] = payload.get("notes")
+        notes: list[Note] = [Note(**d) for d in payload.get("notes")]
         res = list()
 
         if tags:
@@ -98,10 +98,6 @@ class NoteService:
             res = sorted(res, key=lambda x: x.text)
 
         return res
-
-    def find(self, query: str) -> List[Note]:
-        """TODO: case-insensitive substring search across text and tags."""
-        raise NotImplementedError("TODO: implement NoteService.find")
 
     def edit(self, ident: str, **fields) -> Note:
         """Update note text/tags; return updated Note."""
@@ -173,10 +169,14 @@ class NoteService:
         except (ValueError, OSError) as e:
             console.print(f"[bold red]Error adding note: {e}[/]")
 
-    def handle_list(self, console):
+    def handle_list(self, console, prompt_sequence_func):
         """Handle listing all notes via CLI."""
         try:
-            notes = self.list()
+            tags_input = prompt_sequence_func("Tags filter (comma-separated, optional): ")
+            tags = tags_input if tags_input else None
+            sort_input, *_ = prompt_sequence_func("Sort filter (created[default]/text) (optional): ")
+            sort = sort_input if sort_input else 'created'
+            notes = self.list_by_tag(tags, sort)
             if not notes:
                 console.print("[bold yellow]No notes found.[/]")
                 return
@@ -200,7 +200,7 @@ class NoteService:
     def handle_edit(self, console, prompt_func, prompt_sequence_func):
         """Handle editing a note via CLI."""
         # First show the list so user can see numbers
-        notes = self.list()
+        notes = self.list_by_tag()
         if not notes:
             console.print("[bold yellow]No notes found.[/]")
             return
@@ -263,7 +263,7 @@ class NoteService:
     def handle_delete(self, console, prompt_func):
         """Handle deleting a note via CLI."""
         # First show the list so user can see numbers
-        notes = self.list()
+        notes = self.list_by_tag()
         if not notes:
             console.print("[bold yellow]No notes found.[/]")
             return

@@ -1,6 +1,10 @@
 from dataclasses import dataclass, field
 from typing import Optional, List
+<<<<<<< HEAD
 from ..utils import now
+=======
+from ..utils.utils import now
+>>>>>>> 7f6c6d0 (fix)
 
 
 @dataclass

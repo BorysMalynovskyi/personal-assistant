@@ -5,9 +5,9 @@ from typing import Optional
 from rich.console import Console
 from rich.table import Table
 
-from .services import ContactService, NoteService
-from .settings_dev import CONTACTS_DATA_PATH
-from .storage import JSONStorage
+from services import ContactService, NoteService
+from settings_dev import CONTACTS_DATA_PATH
+from storage import JSONStorage
 
 from functools import partial
 import difflib
@@ -193,7 +193,6 @@ def run_cli(
                     console.print(f"[bold red]Unknown command: {cmd}[/]")
 
         except (KeyboardInterrupt, EOFError):
-            # Обробка Ctrl+C / Ctrl+D
             console.print("\n[bold cyan]Bye![/]")
             break
         except Exception as exc:  # noqa: BLE001

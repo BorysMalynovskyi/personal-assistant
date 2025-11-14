@@ -1,6 +1,7 @@
 import sys
 import unittest
 from copy import deepcopy
+from datetime import datetime
 from pathlib import Path
 from unittest.mock import patch
 
@@ -125,6 +126,77 @@ class ContactServiceTests(unittest.TestCase):
 
         remaining = [c["name"] for c in self.storage.payload["contacts"]]
         self.assertEqual(remaining, ["Megumi"])
+
+    @patch("services.contacts.datetime")
+    def test_list_all_contacts_no_lookup(self, mock_datetime):
+        mock_datetime.today.return_value = datetime(2025, 1, 1)
+        self.storage.payload = {
+            "contacts": [
+                {"name": "Rudo", "birthday": "1999-01-01"},
+                {"name": "Zanka", "birthday": "1990-02-02"}
+            ]
+        }
+
+        with patch.object(self.service, "_load_contacts", return_value=self.storage.load()["contacts"]):
+            result = self.service.list()
+
+        self.assertEqual(len(result), 2)
+        self.assertEqual({c["name"] for c in result}, {"Rudo", "Zanka"})
+
+    @patch("services.contacts.datetime")
+    def test_list_upcoming_birthdays_within_days(self, mock_datetime):
+        mock_datetime.today.return_value = datetime(2025, 1, 1)
+        mock_datetime.strptime.side_effect = lambda s, f: datetime.strptime(s, f)
+        contacts = [
+            {"name": "Makima", "birthday": "1990-01-04"},
+            {"name": "Reze", "birthday": "1991-12-31"}
+        ]
+
+        with patch.object(self.service, "_load_contacts", return_value=contacts):
+            result = self.service.list(lookup_days="5")
+
+        self.assertEqual(len(result), 1)
+        self.assertEqual(result[0]["name"], "Makima")
+        self.assertIn("congrats_date", result[0])
+
+    @patch("services.contacts.datetime")
+    def test_list_moves_weekend_birthdays_to_monday(self, mock_datetime):
+        mock_datetime.today.return_value = datetime(2025, 6, 6)  # Friday
+        mock_datetime.strptime.side_effect = lambda s, f: datetime.strptime(s, f)
+        contacts = [{"name": "Angel", "birthday": "2000-06-07"}]  # Saturday
+
+        with patch.object(self.service, "_load_contacts", return_value=contacts):
+            result = self.service.list(lookup_days="3")
+
+        self.assertEqual(len(result), 1)
+        self.assertEqual(result[0]["congrats_date"], "2025-06-09")
+
+    def test_list_raises_for_invalid_lookup_days(self):
+        with patch.object(self.service, "_load_contacts", return_value=[]):
+            with self.assertRaises(ValueError):
+                self.service.list(lookup_days="qwe")
+
+    @patch("services.contacts.datetime")
+    def test_list_sorts_by_given_field(self, mock_datetime):
+        mock_datetime.today.return_value = datetime(2025, 1, 1)
+        contacts = [
+            {"name": "XENO", "birthday": "1990-01-01"},
+            {"name": "Stanley", "birthday": "1990-02-02"},
+            {"name": "Senku", "birthday": "1990-03-03"}
+        ]
+
+        with patch.object(self.service, "_load_contacts", return_value=contacts):
+            result = self.service.list(sort_field="name")
+
+        names = [c["name"] for c in result]
+        self.assertEqual(names, ["Senku", "Stanley", "XENO"])
+
+    @patch("services.contacts.datetime")
+    def test_list_empty_storage_returns_empty_list(self, mock_datetime):
+        mock_datetime.today.return_value = datetime(2025, 1, 1)
+        with patch.object(self.service, "_load_contacts", return_value=[]):
+            result = self.service.list()
+        self.assertEqual(result, [])
 
 
 if __name__ == "__main__":

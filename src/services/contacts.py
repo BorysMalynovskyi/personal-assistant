@@ -1,7 +1,10 @@
+import calendar
 from dataclasses import asdict
-from typing import Any, Callable, Dict, List, Optional
+from datetime import datetime, date, timedelta
+from typing import Any, Callable, Dict, List, Optional, Union
 
 from rich.console import Console
+from rich.table import Table
 
 from models import Contact
 from utils import generate_id, now
@@ -100,7 +103,6 @@ class ContactService:
             raise ValueError("Storage payload is corrupted.")
         return contacts
 
-    # TODO: fix saving to different files
     def _save_contacts(self, contacts: List[Dict[str, Any]]) -> None:
         self.storage.save({"contacts": contacts})
 
@@ -199,9 +201,108 @@ class ContactService:
         console.print("[bold green]Contact created successfully[/]")
         console.print(asdict(contact))
 
-    def list(self, sort: str = "name", upcoming: Optional[int] = None) -> List[Contact]:
-        """TODO: return list of contacts with optional sorting and upcoming birthdays filter."""
-        raise NotImplementedError("TODO: implement ContactService.list")
+    def list(
+            self,
+            sort_field: Optional[str] = None,
+            lookup_days: Optional[Union[str, int]] = None
+            ) -> List[Dict[str, Any]]:
+        """
+        Return a list of all contacts.
+        Optionally filter contacts by upcoming birthdays within a given number of days
+        and/or sort the results by a specific field.
+        """
+        contacts = self._load_contacts()
+        if not lookup_days:
+            return sort(sort_field, contacts)
+
+        if not lookup_days.strip().isdigit():
+            raise ValueError("Please enter a valid number of days.")
+
+        today = datetime.today()
+        lookup_end_dt = today + timedelta(days=int(lookup_days.strip()))
+        congrats_list = []
+        for contact in contacts:
+            birthday_str = contact["birthday"]
+            if not birthday_str:
+                continue
+
+            birthday = datetime.strptime(birthday_str, DATE_FORMAT)
+            bday_this_year = self.__get_bday_this_year(birthday, today)
+            if today <= bday_this_year <= lookup_end_dt:
+                congrats_date = self.__move_date_to_monday(bday_this_year)
+                congrats_list.append({
+                    **contact,
+                    "congrats_date": congrats_date.strftime(DATE_FORMAT)})
+
+        return sort(sort_field, congrats_list)
+
+    @staticmethod
+    def __get_bday_this_year(birthday: datetime, today: datetime) -> datetime:
+        """
+        Return birthday adjusted for this or next year, handling leap years.
+        """
+        is_leap_birthday = (birthday.month == 2
+                            and birthday.day == 29
+                            and not calendar.isleap(today.year))
+        if is_leap_birthday:
+            bday_this_year = date(today.year, 2, 28)
+        else:
+            bday_this_year = birthday.replace(year=today.year)
+
+        if bday_this_year < today:
+            bday_this_year = bday_this_year.replace(year=today.year + 1)
+
+        return bday_this_year
+
+    @staticmethod
+    def __move_date_to_monday(congrats_date: datetime) -> datetime:
+        """If birthday falls on weekend, move it to Monday."""
+        if congrats_date.weekday() == 5:
+            congrats_date += timedelta(days=2)
+        elif congrats_date.weekday() == 6:
+            congrats_date += timedelta(days=1)
+
+        return congrats_date
+
+    @staticmethod
+    def __pretty_print(console: Console, contacts: List[Dict[str, Any]]) -> None:
+        """Display a formatted table of contacts."""
+        if not contacts:
+            console.print("[bold red]No contacts to show.[/]")
+            return
+
+        table = Table(title="Your Contacts", show_lines=True, header_style="bold magenta")
+        table.add_column("Name", style="bold cyan")
+        table.add_column("Birthday", justify="center")
+        table.add_column("Phones", style="dim")
+        table.add_column("Emails", style="dim")
+
+        should_congratulate = "congrats_date" in contacts[0]
+        if should_congratulate:
+            table.add_column("Congrats Date", justify="center")
+
+        for contact in contacts:
+            row = [
+                contact.get("name", ""),
+                contact.get("birthday", ""),
+                ", ".join(contact.get("phones", [])),
+                ", ".join(contact.get("emails", []))
+            ]
+            if should_congratulate:
+                row.append(contact.get("congrats_date", ""))
+            table.add_row(*row)
+
+        console.print(table)
+
+    def handle_list(
+            self,
+            console: Console,
+            prompt: PromptFn
+            ) -> None:
+        lookup_days = prompt("Number of days to lookup upcoming birthdays (leave blank to list all): ")
+        sort_field = prompt("Field to sort output (optional): ")
+        contacts = self.list(sort_field, lookup_days)
+        self.__pretty_print(console, contacts)
 
     def find(self, query: str) -> List[Contact]:
         """TODO: case-insensitive search across name/address/phones/emails."""
@@ -325,7 +426,10 @@ class ContactService:
         console.print(asdict(contact))
 
     def delete(self, ident: str) -> bool:
-        """Delete all encounters of id or name (case insensetive). Returns True if deleted."""
+        """
+        Delete all encounters of id or name (case insensitive).
+        Returns True if deleted.
+        """
         contacts = self._load_contacts()
         filtered = [c for c in contacts if c["id"] != ident
                     and c["name"].casefold() != ident.casefold()]
@@ -335,10 +439,10 @@ class ContactService:
         return True
 
     def handle_delete(
-        self,
-        console: Console,
-        prompt: PromptFn
-    ) -> None:
+            self,
+            console: Console,
+            prompt: PromptFn
+            ) -> None:
         ident = prompt("Name or Id: ", required=True)
         if self.delete(ident):
             console.print("[bold green]Contact deleted successfully[/]")

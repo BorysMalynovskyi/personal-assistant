@@ -17,12 +17,11 @@ from prompt_toolkit.completion import NestedCompleter
 from prompt_toolkit.auto_suggest import AutoSuggestFromHistory
 
 
-
-def parse_input(user_input):
-    
+def parse_input(user_input):    
     cmd, *args = user_input.split()
     cmd = cmd.strip().lower()
     return cmd, *args
+
 
 def _prompt(session: PromptSession, console: Console, message: str, *, required: bool = False) -> Optional[str]:
     while True:
@@ -50,7 +49,6 @@ def _prompt_sequence(
     return cleaned if cleaned else []
 
 
-
 def init_services() -> tuple[ContactService, Optional[NoteService]]:
     """Instantiate storages and services so the app can start from persisted data."""
     shared_storage = JSONStorage(Path(CONTACTS_DATA_PATH).expanduser())
@@ -62,9 +60,8 @@ def init_services() -> tuple[ContactService, Optional[NoteService]]:
     return contact_service, note_service
 
 
-
 def get_closest_command(user_command, all_commands):
-    
+
     matches = difflib.get_close_matches(
         user_command, all_commands, n=1, cutoff=0.6
     )
@@ -72,15 +69,16 @@ def get_closest_command(user_command, all_commands):
         return matches[0]
     return None
 
+
 def show_help(console: Console):
-        
+
     print_console = Console()
-    
+
     table = Table(title="Available Commands", show_header=True, header_style="bold magenta")
-    
+
     table.add_column("Command", style="cyan", width=20)
     table.add_column("Description", style="green", overflow="fold") 
-    
+
     table.add_row("add-contact", "Add a new contact \\[name] \\[phone]")
     table.add_row("edit-contact", "Change a contact's phone \\[name] \\[old] \\[new]")
     table.add_row("list-contacts", "Show all contacts")
@@ -94,9 +92,9 @@ def show_help(console: Console):
     table.add_row("", "")
     table.add_row("help", "Show this help table")
     table.add_row("close / exit", "Exit the program")
-    
+
     print_console.print(table)
-    
+
 
 def run_cli(
     console: Console,
@@ -106,7 +104,7 @@ def run_cli(
     """
     Запускає CLI з інтегрованим prompt_toolkit.
     """
-    
+
     all_commands = [
         "add", "add-contact",
         "edit", "edit-contact",
@@ -134,7 +132,6 @@ def run_cli(
     prompt_seq_with_session = partial(_prompt_sequence, input_session, console)
     # --- Кінець налаштування ---
 
-    
     if note_service:
         console.print("[bold cyan]Available commands:[/]")
         console.print(
@@ -155,7 +152,7 @@ def run_cli(
 
             if not user_input:
                 continue
-            
+
             cmd, *args = parse_input(user_input)
 
             # Contact commands
@@ -164,12 +161,9 @@ def run_cli(
             elif cmd in ["edit", "edit-contact"]:
                 contact_service.handle_edit(console, prompt_with_session, prompt_seq_with_session)
             elif cmd in ["list", "list-contacts"]:
-                contacts = contact_service.list()
-                console.print(contacts)
+                contact_service.handle_list(console, prompt_with_session)
             elif cmd in ["delete", "delete-contact"]:
                 contact_service.handle_delete(console, prompt_with_session)
-            elif cmd == "notes":  # Legacy compatibility
-                contact_service.handle_notes(console, prompt_with_session, prompt_seq_with_session)
 
             # Note commands
             elif note_service and cmd in ["add-note", "note-add"]:
@@ -189,7 +183,7 @@ def run_cli(
                 # note_service.storage.save(note_service.notes)
                 console.print("[bold cyan]Bye![/]")
                 break
-            
+
             else:
                 suggestion = get_closest_command(cmd, all_commands)
                 if suggestion:
@@ -198,7 +192,7 @@ def run_cli(
                     )
                 else:
                     console.print(f"[bold red]Unknown command: {cmd}[/]")
-        
+
         except (KeyboardInterrupt, EOFError):
             # Обробка Ctrl+C / Ctrl+D
             # TODO: Додати логіку збереження тут
@@ -213,13 +207,11 @@ def main() -> tuple[ContactService, Optional[NoteService]]:
     contact_service, note_service = init_services()
     console.print("[bold green]Personal Assistant ready.[/]")
 
-       
     if note_service is None:
         console.print(
             "[bold yellow]NoteService is not implemented yet. Notes are disabled.[/]"
         )
-    
-    
+
     run_cli(console, contact_service, note_service)
     return contact_service, note_service
 

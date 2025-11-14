@@ -18,6 +18,7 @@ from prompt_toolkit.auto_suggest import AutoSuggestFromHistory
 
 
 def parse_input(user_input):
+    """Split raw CLI input into a normalized command and trailing args."""
     cmd, *args = user_input.split()
     cmd = cmd.strip().lower()
     return cmd, *args
@@ -26,8 +27,8 @@ def parse_input(user_input):
 def _prompt(
     session: PromptSession, console: Console, message: str, *, required: bool = False
 ) -> Optional[str]:
+    """Prompt for a single string, re-asking when the value is required."""
     while True:
-        # Використовуємо session.prompt() замість input()
         value = session.prompt(message, completer=None, auto_suggest=None).strip()
         if value or not required:
             return value if value else None
@@ -41,7 +42,7 @@ def _prompt_sequence(
     *,
     hint: Optional[str] = None,
 ) -> Optional[list[str]]:
-    # Використовуємо session.prompt() замість input()
+    """Collect a comma-separated sequence, returning a cleaned list or None."""
     if hint:
         console.print(f"[dim]{hint}[/]")
     raw = session.prompt(message, completer=None, auto_suggest=None).strip()
@@ -64,6 +65,7 @@ def init_services() -> tuple[ContactService, Optional[NoteService]]:
 
 
 def get_closest_command(user_command, all_commands):
+    """Suggest the nearest known command when the user mistypes."""
     matches = difflib.get_close_matches(user_command, all_commands, n=1, cutoff=0.6)
     if matches:
         return matches[0]
@@ -71,6 +73,7 @@ def get_closest_command(user_command, all_commands):
 
 
 def show_help():
+    """Render the help table with the currently available commands."""
     print_console = Console()
 
     table = Table(
@@ -102,9 +105,7 @@ def run_cli(
     contact_service: ContactService,
     note_service: Optional[NoteService],
 ) -> None:
-    """
-    Запускає CLI з інтегрованим prompt_toolkit.
-    """
+    """Main interactive loop that wires prompt toolkit with the services."""
 
     all_commands = [
         "add",
@@ -133,11 +134,9 @@ def run_cli(
     command_session = PromptSession(
         completer=command_completer, auto_suggest=AutoSuggestFromHistory()
     )
-    # СЕСІЯ ДЛЯ ВВЕДЕННЯ ДАНИХ (проста, без підказок команд)
     input_session = PromptSession(auto_suggest=AutoSuggestFromHistory())
     prompt_with_session = partial(_prompt, input_session, console)
     prompt_seq_with_session = partial(_prompt_sequence, input_session, console)
-    # --- Кінець налаштування ---
 
     if note_service:
         console.print("[bold cyan]Available commands:[/]")
@@ -162,7 +161,6 @@ def run_cli(
 
             cmd, *args = parse_input(user_input)
 
-            # Contact commands
             if cmd in ["add", "add-contact"]:
                 contact_service.handle_add(
                     console, prompt_with_session, prompt_seq_with_session
@@ -176,7 +174,6 @@ def run_cli(
             elif cmd in ["delete", "delete-contact"]:
                 contact_service.handle_delete(console, prompt_with_session)
 
-            # Note commands
             elif note_service and cmd in ["add-note", "note-add"]:
                 note_service.handle_add(
                     console, prompt_with_session, prompt_seq_with_session
@@ -193,9 +190,6 @@ def run_cli(
                 show_help()
 
             elif cmd in ["close", "exit"]:
-                # TODO: Додати логіку збереження тут
-                # contact_service.storage.save(contact_service.contacts)
-                # note_service.storage.save(note_service.notes)
                 console.print("[bold cyan]Bye![/]")
                 break
 
@@ -209,8 +203,6 @@ def run_cli(
                     console.print(f"[bold red]Unknown command: {cmd}[/]")
 
         except (KeyboardInterrupt, EOFError):
-            # Обробка Ctrl+C / Ctrl+D
-            # TODO: Додати логіку збереження тут
             console.print("\n[bold cyan]Bye![/]")
             break
         except Exception as exc:  # noqa: BLE001
@@ -218,6 +210,7 @@ def run_cli(
 
 
 def main() -> tuple[ContactService, Optional[NoteService]]:
+    """Boot the services, notify the user, and start the CLI loop."""
     console = Console()
     contact_service, note_service = init_services()
     console.print("[bold green]Personal Assistant ready.[/]")

@@ -16,7 +16,6 @@ class Validation:
         r"^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}"
     )
 
-    # PHONE валідація
 
     def validate_phone(self, phone: str) -> bool:
         phone = phone.strip()
@@ -28,7 +27,6 @@ class Validation:
         else:
             return True
 
-    # EMAIL валідація
     def validate_email(self, email: str) -> bool:
         email = email.strip()
 

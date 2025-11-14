@@ -4,7 +4,6 @@ from src.services.validation import (
     InvalidEmailException,
     InvalidPhoneException,
 )
-# запускати командою PYTHONPATH=src python3 -m unittest -v tests.test_validation_service
 
 
 class TestValidation(unittest.TestCase):

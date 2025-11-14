@@ -55,6 +55,14 @@ class ContactServiceTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.service.add(name=" bob ")
 
+    def test_add_rejects_invalid_phone_format(self):
+        with self.assertRaises(ValueError):
+            self.service.add(name="Phoney", phones=["not-a-phone"])
+
+    def test_add_rejects_invalid_email_format(self):
+        with self.assertRaises(ValueError):
+            self.service.add(name="Emaily", emails=["invalid@"])
+
     def test_edit_updates_selected_fields(self):
         with patch("services.contacts.now") as mocked_now, patch(
             "models.contact.now", return_value="2024-01-01T00:00:00Z"
@@ -71,6 +79,18 @@ class ContactServiceTests(unittest.TestCase):
 
     def test_edit_rejects_no_changes(self):
         contact = self.service.add(name="Dana", phones=["+111"])
+        with self.assertRaises(ValueError):
+            self.service.edit(contact)
+
+    def test_edit_rejects_invalid_phone_format(self):
+        contact = self.service.add(name="Ivan", phones=["+380501234567"])
+        contact.phones = ["123-abc"]
+        with self.assertRaises(ValueError):
+            self.service.edit(contact)
+
+    def test_edit_rejects_invalid_email_format(self):
+        contact = self.service.add(name="Julia", emails=["julia@example.com"])
+        contact.emails = ["bad@@domain"]
         with self.assertRaises(ValueError):
             self.service.edit(contact)
 

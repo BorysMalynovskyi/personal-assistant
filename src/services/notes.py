@@ -6,13 +6,15 @@ from datetime import datetime, timedelta
 from ..models import Note
 from ..utils import generate_id
 from ..utils.utils import now
-
+from rich.console import Console
+import re
 
 class NoteService:
     """Service for managing notes."""
 
     def __init__(self, storage):
         self.storage = storage
+        self.console = Console()
 
     def _format_datetime(self, iso_datetime: str) -> str:
         """Convert ISO datetime to readable local time."""
@@ -317,7 +319,8 @@ class NoteService:
     #Mariia Ruda - Search notes 📝
     
     # to work with keywords for dates? like..fast dial
-    def keyword_to_date(keyword: str) -> datetime.date:
+    
+    def __keyword_to_date(self,keyword) -> datetime.date:
         keyword = keyword.lower()  # на всяк випадок робимо lowercase
         today = datetime.today().date()
 
@@ -329,34 +332,38 @@ class NoteService:
             try:
                 return datetime.strptime(keyword, "%Y-%m-%d").date()
             except ValueError:
-                raise ValueError(f"[red on red]Can't recognize a date 🔍👀 Try YYYY-MM-DD")
-            
+                self.console.print(f"[red on red]Can't recognize a date 🔍👀 Try YYYY-MM-DD")
+          
     #filter search
-    def filter(self, user, search_key prompt_func, console):
+    
+    def __filter(self, user, search_key):
         notes = self._load_notes()
         results=[]
         if user == "content":
-            results += [note for note in notes if note["text"]==search_key]
+            results += [note for note in notes if re.search(search_key,note["text"])]
             if results:
-                print("[magenta on bright_white] 🥳 I've found: [/]")
+                self.console.print("[magenta on bright_white] 🥳 I've found: [/]")
                 for i, note in enumerate(results,1):
-                    print(f"{i}.([magenta on bright_white]{note['text']}[/])")
+                    self.console.print(f"{i}.([magenta on bright_white]{note['text']}[/])")
             else:
-                print("[bright_black on bright_black]I've found...nothing. unfortunatelly 🥹[/]")
+                self.console.print("[bright_black on bright_black]I've found...nothing. unfortunatelly 🥹[/]")
         else:
-            results += [note for note in notes if note[user].date()==search_key]
+            results += [note for note in notes if note[user].date()==self.__keyword_to_date(search_key) ]
             if results:
-                print('[magenta on bright_white] 🥳 I have found: [/]')
+                self.console.print('[magenta on bright_white] 🥳 I have found: [/]')
                 for i, note in enumerate(results,1):
-                    print(f"{i}. {note['text']} ([magenta on bright_white]{note[user].strftime('%Y-%m-%d')}[/])")
+                    self.console.print(f"{i}. {note['text']} ([magenta on bright_white]{note[user].strftime('%Y-%m-%d')}[/])")
+            else:
+                self.console.print("[bright_black on bright_black]I've found...nothing. unfortunatelly 🥹[/]")
                                         # ШО РОБИТИ З РЕЗУЛЬТАТАМИ
         return results
            
             
-    #SEARCH_loop
-    def search_loop(self, parameter:str,query, prompt_func):
+    #SEARCH_loop 
+    
+    def __search_loop(self, parameter:str,query, prompt_func):
         while True:
-            search_results=self.filter(parameter,query)
+            search_results=self.__filter(parameter,query)
             if not search_results:
                 
                 choice=prompt_func(f"""[bright_blue on bright_blue]You can:[/]
@@ -366,9 +373,9 @@ class NoteService:
                 if choice=="1":
                     continue
                 elif choice=="2":
-                    break
+                    self.notes_search()
                 else:
-                    return "exit"
+                   return 
             else:
                 return search_results
           
@@ -378,7 +385,7 @@ class NoteService:
         
         while True:
         
-            print(f"""[bold white on bright_magenta]You are in Search: Notes 🔎 listed below are search parameters 👇👇👇 [/]
+            self.console.print(f"""[bold white on bright_magenta]You are in Search: Notes 🔎 listed below are search parameters 👇👇👇 [/]
                                                                                                                             
                 [bright_green on green]content[/]   [magenta on bright_white]created_at[/]   [bright_yellow on bright_yellow]updated_at[/]     
                 """)
@@ -387,22 +394,22 @@ class NoteService:
             
             match user:
                 case 'content':
-                    console.print(f"""[bright_green on bright_green] Search in content 🔎  👇👇👇 [/]
+                    self.console.print(f"""[bright_green on bright_green] Search in content 🔎  👇👇👇 [/]
                                                                                                                                     
                         """)
                     search_key=prompt_func(f"[bright_green on bright_green]Please enter a keyword  👉👉👉[/]", required=True).strip()
-                    self.search_loop(user,search_key)
+                    self.__search_loop(user,search_key)
                     
                 case 'created_at'| 'updated_at':
-                    console.print(f"""[magenta on bright_white] You are in Search by date in Notes 🔎 this is what you can type 👇👇👇 [/]
+                    self.console.print(f"""[magenta on bright_white] You are in Search by date in Notes 🔎 this is what you can type 👇👇👇 [/]
                                                                                                                                 
                             [magenta on bright_white]today[/]   [magenta on bright_white]yesterday[/]   [magenta on bright_white]YYYY-MM-DD[/]     
                             """) 
                         
                     search_key=self.keyword_to_date(prompt_func(f"[magenta on bright_white]Please enter a date 👉👉👉[/]", required=True).strip())                    
-                    self.search_loop(user,search_key)
+                    self.__search_loop(user,search_key)
                 case _:
-                    console.print(f"[bright_black on bright_black]Nothing seems to match provided key...[/]")
+                    self.console.print(f"[bright_black on bright_black]Nothing seems to match provided key...[/]")
      
                      
                       

@@ -6,13 +6,15 @@ from typing import Any, Callable, Dict, List, Optional, Union
 from rich.console import Console
 from rich.table import Table
 
-from models import Contact
-from utils import generate_id, now
-from services.validation import (
+from ..models import Contact
+from ..utils import generate_id, now
+from .validation import (
+    InvalidBirthdayException,
     InvalidEmailException,
     InvalidPhoneException,
     Validation,
 )
+from ..utils.utils import DATE_FORMAT, sort
 
 
 PromptFn = Callable[..., Optional[str]]
@@ -28,7 +30,9 @@ class ContactService:
         self.validator = validator or Validation()
 
     @staticmethod
-    def _clean_optional_string(raw_value: Optional[str], field_name: str) -> Optional[str]:
+    def _clean_optional_string(
+        raw_value: Optional[str], field_name: str
+    ) -> Optional[str]:
         """Ensure optional string fields are stripped and non-empty."""
         if raw_value is None:
             return None
@@ -78,6 +82,19 @@ class ContactService:
                 self.validator.validate_email(email)
             except InvalidEmailException as exc:
                 raise ValueError(f"emails[{idx_value}]: {exc}") from exc
+        return normalized
+
+    def _normalize_and_validate_birthday(
+        self, raw_value: Optional[str]
+    ) -> Optional[str]:
+        """Strip optional birthday value and ensure it is a valid date."""
+        normalized = self._clean_optional_string(raw_value, "birthday")
+        if normalized is None:
+            return None
+        try:
+            self.validator.validate_birthday(normalized)
+        except InvalidBirthdayException as exc:
+            raise ValueError(f"birthday: {exc}") from exc
         return normalized
 
     def _is_name_unique(
@@ -156,7 +173,7 @@ class ContactService:
             raise ValueError(f"Contact '{name}' already exists.")
 
         normalized_address = self._clean_optional_string(address, "address")
-        normalized_birthday = self._clean_optional_string(birthday, "birthday")
+        normalized_birthday = self._normalize_and_validate_birthday(birthday)
         normalized_phones = self._normalize_and_validate_phones(phones)
         normalized_emails = self._normalize_and_validate_emails(emails)
 
@@ -202,10 +219,10 @@ class ContactService:
         console.print(asdict(contact))
 
     def list(
-            self,
-            sort_field: Optional[str] = None,
-            lookup_days: Optional[Union[str, int]] = None
-            ) -> List[Dict[str, Any]]:
+        self,
+        sort_field: Optional[str] = None,
+        lookup_days: Optional[Union[str, int]] = None,
+    ) -> List[Dict[str, Any]]:
         """
         Return a list of all contacts.
         Optionally filter contacts by upcoming birthdays within a given number of days
@@ -230,9 +247,9 @@ class ContactService:
             bday_this_year = self.__get_bday_this_year(birthday, today)
             if today <= bday_this_year <= lookup_end_dt:
                 congrats_date = self.__move_date_to_monday(bday_this_year)
-                congrats_list.append({
-                    **contact,
-                    "congrats_date": congrats_date.strftime(DATE_FORMAT)})
+                congrats_list.append(
+                    {**contact, "congrats_date": congrats_date.strftime(DATE_FORMAT)}
+                )
 
         return sort(sort_field, congrats_list)
 
@@ -241,9 +258,11 @@ class ContactService:
         """
         Return birthday adjusted for this or next year, handling leap years.
         """
-        is_leap_birthday = (birthday.month == 2
-                            and birthday.day == 29
-                            and not calendar.isleap(today.year))
+        is_leap_birthday = (
+            birthday.month == 2
+            and birthday.day == 29
+            and not calendar.isleap(today.year)
+        )
         if is_leap_birthday:
             bday_this_year = date(today.year, 2, 28)
         else:
@@ -271,7 +290,9 @@ class ContactService:
             console.print("[bold red]No contacts to show.[/]")
             return
 
-        table = Table(title="Your Contacts", show_lines=True, header_style="bold magenta")
+        table = Table(
+            title="Your Contacts", show_lines=True, header_style="bold magenta"
+        )
         table.add_column("Name", style="bold cyan")
         table.add_column("Birthday", justify="center")
         table.add_column("Phones", style="dim")
@@ -286,7 +307,7 @@ class ContactService:
                 contact.get("name", ""),
                 contact.get("birthday", ""),
                 ", ".join(contact.get("phones", [])),
-                ", ".join(contact.get("emails", []))
+                ", ".join(contact.get("emails", [])),
             ]
             if should_congratulate:
                 row.append(contact.get("congrats_date", ""))
@@ -294,12 +315,10 @@ class ContactService:
 
         console.print(table)
 
-    def handle_list(
-            self,
-            console: Console,
-            prompt: PromptFn
-            ) -> None:
-        lookup_days = prompt("Number of days to lookup upcoming birthdays (leave blank to list all): ")
+    def handle_list(self, console: Console, prompt: PromptFn) -> None:
+        lookup_days = prompt(
+            "Number of days to lookup upcoming birthdays (leave blank to list all): "
+        )
         sort_field = prompt("Field to sort output (optional): ")
         contacts = self.list(sort_field, lookup_days)
         self.__pretty_print(console, contacts)
@@ -336,7 +355,7 @@ class ContactService:
 
         for field, normalized_value in (
             ("address", self._clean_optional_string(contact.address, "address")),
-            ("birthday", self._clean_optional_string(contact.birthday, "birthday")),
+            ("birthday", self._normalize_and_validate_birthday(contact.birthday)),
         ):
             current_value = entry.get(field)
             if current_value is not None and not isinstance(current_value, str):
@@ -431,18 +450,17 @@ class ContactService:
         Returns True if deleted.
         """
         contacts = self._load_contacts()
-        filtered = [c for c in contacts if c["id"] != ident
-                    and c["name"].casefold() != ident.casefold()]
+        filtered = [
+            c
+            for c in contacts
+            if c["id"] != ident and c["name"].casefold() != ident.casefold()
+        ]
         if len(filtered) == len(contacts):
             return False
         self._save_contacts(filtered)
         return True
 
-    def handle_delete(
-            self,
-            console: Console,
-            prompt: PromptFn
-            ) -> None:
+    def handle_delete(self, console: Console, prompt: PromptFn) -> None:
         ident = prompt("Name or Id: ", required=True)
         if self.delete(ident):
             console.print("[bold green]Contact deleted successfully[/]")

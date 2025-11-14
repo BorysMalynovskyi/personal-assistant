@@ -1,20 +1,23 @@
-'''Service layer for managing notes in a note-taking application.'''
+"""Service layer for managing notes in a note-taking application."""
+
 from typing import List, Optional, Dict, Any
 from dataclasses import asdict
 from datetime import datetime
-from models import Note
-from utils import generate_id
-from utils.utils import now
+from ..models import Note
+from ..utils import generate_id
+from ..utils.utils import now
+
 
 class NoteService:
     """Service for managing notes."""
+
     def __init__(self, storage):
         self.storage = storage
 
     def _format_datetime(self, iso_datetime: str) -> str:
         """Convert ISO datetime to readable local time."""
         try:
-            dt = datetime.fromisoformat(iso_datetime.replace('Z', '+00:00'))
+            dt = datetime.fromisoformat(iso_datetime.replace("Z", "+00:00"))
             # Convert to local time and format
             local_dt = dt.astimezone()
             return local_dt.strftime("%Y-%m-%d %H:%M")
@@ -58,11 +61,10 @@ class NoteService:
         # Check if not None
         if tags:
             if isinstance(tags, list):
-            # перевірка чи тег вже існує
                 for tag in tags:
                     if str(tag) not in note.tags:
                         note.tags.append(str(tag))
-            else: # якщо теги виявились не списком, це помилка)
+            else:
                 raise TypeError(f"{tags} must be List type!")
 
         notes = self._load_notes()
@@ -70,32 +72,29 @@ class NoteService:
         self._save_notes(notes)
         return note
 
-    def list_by_tag(self, tags: Optional[List[str]] = None, sort: str = "created") -> List[Note]:
+    def list_by_tag(
+        self, tags: Optional[List[str]] = None, sort: str = "created"
+    ) -> List[Note]:
         """List notes filtered by tags and sorted by 'created' or 'text'."""
         # Work by Volodymyr Yusyp beneath (Filter by tags)
-        # Завантажуємо наші дані
         payload: dict = self.storage.load()
-        notes: list[Note] = payload.get('notes')
-        res = list() # тут будуть Note фільтровані за тегом
+        notes: list[Note] = payload.get("notes")
+        res = list()
 
-        # перевіряємо чи заданий тег
-        if tags: # якщо не None
+        if tags:
             if isinstance(tags, list):
-                # проходим по тегах
-                for tag in tags: 
-                # для звірки з нотаткою
+                for tag in tags:
                     for note in notes:
                         if tag in note.tags:
                             res.append(note)
-            else: # якщо теги виявились не списком, це помилка)
+            else:
                 raise TypeError(f"{tags} must be List type!")
-        else: # if None check
+        else:  # if None check
             res = notes
 
-        # проводимо сортування нотаток відібраних за тегами (або не відібраних :))
-        if sort == 'created':
+        if sort == "created":
             res = sorted(res, key=lambda x: x.created_at)
-        elif sort == 'text':
+        elif sort == "text":
             res = sorted(res, key=lambda x: x.text)
 
         return res
@@ -114,30 +113,29 @@ class NoteService:
         entry = dict(notes[idx])
         has_changes = False
 
-        if 'text' in fields:
-            new_text = fields['text']
+        if "text" in fields:
+            new_text = fields["text"]
             if not isinstance(new_text, str) or not new_text.strip():
                 raise ValueError("Note text cannot be empty.")
-            if entry.get('text') != new_text.strip():
-                entry['text'] = new_text.strip()
+            if entry.get("text") != new_text.strip():
+                entry["text"] = new_text.strip()
                 has_changes = True
 
-        if 'tags' in fields:
-            new_tags = fields['tags'] or []
+        if "tags" in fields:
+            new_tags = fields["tags"] or []
             if not isinstance(new_tags, list):
                 raise ValueError("Tags must be a list of strings.")
             cleaned_tags = [
-                tag.strip() for tag in new_tags 
-                if isinstance(tag, str) and tag.strip()
+                tag.strip() for tag in new_tags if isinstance(tag, str) and tag.strip()
             ]
-            if entry.get('tags', []) != cleaned_tags:
-                entry['tags'] = cleaned_tags
+            if entry.get("tags", []) != cleaned_tags:
+                entry["tags"] = cleaned_tags
                 has_changes = True
 
         if not has_changes:
             raise ValueError("No changes detected.")
 
-        entry['updated_at'] = now()
+        entry["updated_at"] = now()
         notes[idx] = entry
         self._save_notes(notes)
         return Note(**entry)
@@ -169,7 +167,9 @@ class NoteService:
             console.print(f"[bold cyan]Text:[/] {note.text}")
             if note.tags:
                 console.print(f"[bold cyan]Tags:[/] {', '.join(note.tags)}")
-            console.print(f"[bold cyan]Created:[/] {self._format_datetime(note.created_at)}")
+            console.print(
+                f"[bold cyan]Created:[/] {self._format_datetime(note.created_at)}"
+            )
         except (ValueError, OSError) as e:
             console.print(f"[bold red]Error adding note: {e}[/]")
 
@@ -186,9 +186,13 @@ class NoteService:
                 console.print(f"[bold green]{i}.[/] {note.text}")
                 if note.tags:
                     console.print(f"   [bold cyan]Tags:[/] {', '.join(note.tags)}")
-                console.print(f"   [bold cyan]Created:[/] {self._format_datetime(note.created_at)}")
+                console.print(
+                    f"   [bold cyan]Created:[/] {self._format_datetime(note.created_at)}"
+                )
                 if note.updated_at != note.created_at:
-                    console.print(f"   [bold cyan]Updated:[/] {self._format_datetime(note.updated_at)}")
+                    console.print(
+                        f"   [bold cyan]Updated:[/] {self._format_datetime(note.updated_at)}"
+                    )
                 console.print()  # Empty line for separation
         except (ValueError, OSError) as e:
             console.print(f"[bold red]Error listing notes: {e}[/]")
@@ -205,7 +209,7 @@ class NoteService:
         for i, note in enumerate(notes, 1):
             text_preview = note.text[:50]
             if len(note.text) > 50:
-                text_preview += '...'
+                text_preview += "..."
             console.print(f"[bold green]{i}.[/] {text_preview}")
 
         note_num = prompt_func("Enter note number to edit: ", required=True)
@@ -216,26 +220,30 @@ class NoteService:
         try:
             num = int(note_num)
             if num < 1 or num > len(notes):
-                error_msg = f"[bold red]Invalid note number. Please enter 1-{len(notes)}.[/]"
+                error_msg = (
+                    f"[bold red]Invalid note number. Please enter 1-{len(notes)}.[/]"
+                )
                 console.print(error_msg)
                 return
 
             note_to_edit = notes[num - 1]  # Convert to 0-based index
             console.print("[bold cyan]Current note:[/]")
             console.print(f"[bold cyan]Text:[/] {note_to_edit.text}")
-            tags_display = ', '.join(note_to_edit.tags) if note_to_edit.tags else 'None'
+            tags_display = ", ".join(note_to_edit.tags) if note_to_edit.tags else "None"
             console.print(f"[bold cyan]Tags:[/] {tags_display}")
 
             # Get new values
             new_text = prompt_func("New text (press Enter to keep current): ")
-            new_tags_prompt = "New tags (comma-separated, press Enter to keep current): "
+            new_tags_prompt = (
+                "New tags (comma-separated, press Enter to keep current): "
+            )
             new_tags_input = prompt_sequence_func(new_tags_prompt)
 
             fields = {}
             if new_text:
-                fields['text'] = new_text
+                fields["text"] = new_text
             if new_tags_input is not None:  # Allow empty list to clear tags
-                fields['tags'] = new_tags_input
+                fields["tags"] = new_tags_input
 
             if not fields:
                 console.print("[bold yellow]No changes made.[/]")
@@ -246,7 +254,7 @@ class NoteService:
             console.print(f"[bold cyan]Text:[/] {updated_note.text}")
             if updated_note.tags:
                 console.print(f"[bold cyan]Tags:[/] {', '.join(updated_note.tags)}")
-                
+
         except ValueError:
             console.print("[bold red]Please enter a valid number.[/]")
         except (OSError, KeyError) as e:
@@ -264,7 +272,7 @@ class NoteService:
         for i, note in enumerate(notes, 1):
             text_preview = note.text[:50]
             if len(note.text) > 50:
-                text_preview += '...'
+                text_preview += "..."
             console.print(f"[bold green]{i}.[/] {text_preview}")
 
         note_num = prompt_func("Enter note number to delete: ", required=True)
@@ -275,7 +283,9 @@ class NoteService:
         try:
             num = int(note_num)
             if num < 1 or num > len(notes):
-                error_msg = f"[bold red]Invalid note number. Please enter 1-{len(notes)}.[/]"
+                error_msg = (
+                    f"[bold red]Invalid note number. Please enter 1-{len(notes)}.[/]"
+                )
                 console.print(error_msg)
                 return
 
@@ -284,7 +294,7 @@ class NoteService:
             console.print(f"[bold cyan]Text:[/] {note_to_delete.text}")
 
             confirm = prompt_func("Are you sure? (yes/no): ", required=True)
-            if confirm and confirm.lower() in ['yes', 'y']:
+            if confirm and confirm.lower() in ["yes", "y"]:
                 if self.delete(note_to_delete.id):
                     console.print("[bold green]✅ Note deleted![/]")
                 else:

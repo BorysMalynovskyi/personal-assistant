@@ -1,6 +1,5 @@
-from typing import List, Optional, Dict, Any, cast
-from dataclasses import asdict
-from datetime import date, datetime, timedelta
+from typing import Callable, List, Optional, cast
+from datetime import datetime, timedelta
 from uuid import uuid4
 from rich.console import Console
 import re
@@ -326,7 +325,7 @@ class NoteService:
         user = prompt_seqeunce_func(
             f"[bright_blue on bright_blue]Please enter a name of parameter 👉👉👉[/]"
         )
-        search_key = ""
+        search_key: str = ""
         match user:
             case "content":
                 self.console.print(
@@ -368,7 +367,7 @@ class NoteService:
                 )
                 self.__handle_choice(self.__search(user, search_key))
 
-    def __handle_choice(self, result: callable, prompt_seqeunce_func):
+    def __handle_choice(self, result: Callable, prompt_seqeunce_func):
         if not result:
             self.console.print(
                 "[bright_black on bright_black]I've found...nothing. unfortunatelly 🥹[/]"
@@ -454,7 +453,7 @@ class NoteService:
 
     # SEARCH_loop
 
-    def __search(self, parameter: str, query):
+    def __search(self, parameter: str, query: str):
         while True:
             search_results = self.__filter(parameter, query)
             return search_results

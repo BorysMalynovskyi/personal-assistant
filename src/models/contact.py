@@ -1,7 +1,7 @@
 from dataclasses import dataclass, field
 from datetime import date
 from typing import Optional, List
-from utils import now
+from ..utils import now
 
 
 @dataclass

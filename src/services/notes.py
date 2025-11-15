@@ -1,12 +1,12 @@
-from typing import List, Optional, Dict, Any
+from typing import List, Optional, Dict, Any, cast
 from dataclasses import asdict
 from datetime import date, datetime, timedelta
-from models import Note
-from storage import JSONStorage, StoragePayload
-from utils import now
 from uuid import uuid4
 from rich.console import Console
 import re
+from ..storage import JSONStorage, StoragePayload
+from ..utils import now
+from ..models import Note
 
 
 class NoteService:
@@ -79,7 +79,7 @@ class NoteService:
         """List notes filtered by tags and sorted by 'created' or 'text'."""
         # Work by Volodymyr Yusyp beneath (Filter by tags)
         payload: StoragePayload = self.storage.load()
-        notes = payload.notes
+        notes = cast(List[Note], payload.notes)
         res = list()
 
         if tags:

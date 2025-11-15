@@ -4,10 +4,10 @@ from datetime import datetime, date, timedelta
 from typing import Any, Callable, Dict, List, Optional, Union
 from rich.console import Console
 from rich.table import Table
-from storage import JSONStorage, StoragePayload
 from uuid import uuid4
-from models import Contact
-from utils import now, DATE_FORMAT, sort
+from ..utils import now, DATE_FORMAT, sort
+from ..storage import JSONStorage, StoragePayload
+from ..models import Contact
 from .validation import (
     InvalidBirthdayException,
     InvalidEmailException,

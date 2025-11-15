@@ -4,7 +4,7 @@ import shutil
 import tempfile
 from pathlib import Path
 from typing import List, Optional
-from models import Contact, Note
+from ..models import Contact, Note
 
 
 class StoragePayload:

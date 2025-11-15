@@ -324,10 +324,9 @@ class ContactService:
         Case-insensitive search across name/address/phones/emails.
         Returns a list of matching Contact objects.
         """
-        # Prepare query: remove extra spaces and convert to lowercase
         query = query.strip().casefold()
         if not query:
-            return []  # Return empty list if query is empty
+            return []
 
         contacts = self._load_contacts()
         found_contacts: List[Contact] = []
@@ -335,44 +334,35 @@ class ContactService:
         for entry in contacts:
             is_match = False
 
-            # 1. Search in name
-            name = entry.get("name", "")
+            name = entry.name
             if isinstance(name, str) and query in name.casefold():
                 is_match = True
 
-            # 2. Search in address (if not found yet)
             if not is_match:
-                address = entry.get("address")
+                address = entry.address
                 if address and isinstance(address, str) and query in address.casefold():
                     is_match = True
 
-            # 3. Search in phones (if not found yet)
             if not is_match:
-                phones = entry.get("phones", [])
+                phones = entry.phones
                 if isinstance(phones, list):
                     for phone in phones:
-                        # For phones, casefold is not needed, only 'in'
                         if isinstance(phone, str) and query in phone:
                             is_match = True
-                            break  # Stop searching in phones, match found
+                            break
 
-            # 4. Search in email (if not found yet)
             if not is_match:
-                emails = entry.get("emails", [])
+                emails = entry.emails
                 if isinstance(emails, list):
                     for email in emails:
                         if isinstance(email, str) and query in email.casefold():
                             is_match = True
-                            break  # Stop searching in email, match found
+                            break
 
-            # If match was found in any field, add Contact object to list
             if is_match:
                 try:
-                    # Convert dict to Contact object
-                    found_contacts.append(Contact(**entry))
+                    found_contacts.append(entry)
                 except Exception:
-                    # Ignore corrupted records that cannot be
-                    # converted to Contact
                     pass
 
         return found_contacts
@@ -455,9 +445,7 @@ class ContactService:
             return
 
         try:
-            contacts_list_of_objects = self.find(query)  # Returns List[Contact]
-            contact_dicts = [asdict(contact) for contact in contacts_list_of_objects]
-            self.__pretty_print(console, contact_dicts)
+            self.__pretty_print(console, self.find(query))
         except ValueError as e:
             console.print(f"[bold red]Error during search: {e}[/]")
 

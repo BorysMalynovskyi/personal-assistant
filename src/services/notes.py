@@ -1,6 +1,6 @@
 from typing import List, Optional, Dict, Any
 from dataclasses import asdict
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from models import Note
 from storage import JSONStorage, StoragePayload
 from utils import now
@@ -57,7 +57,6 @@ class NoteService:
             created_at=timestamp,
             updated_at=timestamp,
         )
-
 
         # Work by Volodymyr Yusyp beneath (Add tags) 57-67
         # Check if not None
@@ -200,13 +199,12 @@ class NoteService:
                     console.print(
                         f"   [bold cyan]Updated:[/] {self._format_datetime(note.updated_at)}"
                     )
-                console.print()  # Empty line for separation
+                console.print()
         except (ValueError, OSError) as e:
             console.print(f"[bold red]Error listing notes: {e}[/]")
 
     def handle_edit(self, console, prompt_func, prompt_sequence_func):
         """Handle editing a note via CLI."""
-        # First show the list so user can see numbers
         notes = self.list_by_tag()
         if not notes:
             console.print("[bold yellow]No notes found.[/]")
@@ -233,13 +231,12 @@ class NoteService:
                 console.print(error_msg)
                 return
 
-            note_to_edit = notes[num - 1]  # Convert to 0-based index
+            note_to_edit = notes[num - 1]
             console.print("[bold cyan]Current note:[/]")
             console.print(f"[bold cyan]Text:[/] {note_to_edit.text}")
             tags_display = ", ".join(note_to_edit.tags) if note_to_edit.tags else "None"
             console.print(f"[bold cyan]Tags:[/] {tags_display}")
 
-            # Get new values
             new_text = prompt_func("New text (press Enter to keep current): ")
             new_tags_prompt = (
                 "New tags (comma-separated, press Enter to keep current): "
@@ -249,7 +246,7 @@ class NoteService:
             fields = {}
             if new_text:
                 fields["text"] = new_text
-            if new_tags_input is not None:  # Allow empty list to clear tags
+            if new_tags_input is not None:
                 fields["tags"] = new_tags_input
 
             if not fields:
@@ -269,7 +266,6 @@ class NoteService:
 
     def handle_delete(self, console, prompt_func):
         """Handle deleting a note via CLI."""
-        # First show the list so user can see numbers
         notes = self.list_by_tag()
         if not notes:
             console.print("[bold yellow]No notes found.[/]")
@@ -296,7 +292,7 @@ class NoteService:
                 console.print(error_msg)
                 return
 
-            note_to_delete = notes[num - 1]  # Convert to 0-based index
+            note_to_delete = notes[num - 1]
             console.print("[bold cyan]Note to delete:[/]")
             console.print(f"[bold cyan]Text:[/] {note_to_delete.text}")
 
@@ -314,12 +310,8 @@ class NoteService:
         except (OSError, KeyError) as e:
             console.print(f"[bold red]Error deleting note: {e}[/]")
 
-    # Mariia Ruda - Search notes 📝
-
-    # to work with keywords for dates? like..fast dial
-
-    def __keyword_to_date(self, keyword) -> Optional[datetime.date]:
-        keyword = keyword.lower()  # just in case, convert to lowercase
+    def __keyword_to_date(self, keyword) -> Optional[date]:
+        keyword = keyword.lower()
         today = datetime.today().date()
 
         if keyword == "today":
@@ -335,8 +327,6 @@ class NoteService:
                 )
                 return None
 
-    # filter search
-
     def __filter(self, user, search_key):
         notes = self._load_notes()
         results = []
@@ -344,7 +334,7 @@ class NoteService:
             results += [
                 note
                 for note in notes
-                if re.search(search_key, note.get("text", ""), re.IGNORECASE)
+                if re.search(search_key, note.text, re.IGNORECASE)
             ]
             if results:
                 self.console.print("[magenta on bright_white] 🥳 I've found: [/]")
@@ -361,7 +351,7 @@ class NoteService:
             target_date = self.__keyword_to_date(search_key)
             if target_date:
                 for note in notes:
-                    note_date_str = note.get(user, "")
+                    note_date_str = note.updated_at or note.created_at
                     if note_date_str:
                         try:
                             # Parse ISO datetime and extract date
@@ -386,32 +376,33 @@ class NoteService:
                     )
         return results
 
-    # SEARCH_loop
-
     def __search_loop(self, parameter: str, query, prompt_func):
         while True:
             search_results = self.__filter(parameter, query)
             if not search_results:
-                choice = prompt_func("""[bright_blue on bright_blue]You can:[/]
+                choice = prompt_func(
+                    """[bright_blue on bright_blue]You can:[/]
                             [bright_green on bright_green]1[/] - Try again(same parameter)
                             [bold white on bright_magenta]2[/] - Return to Search 🏠
-                            [bright_red on bright_red]3[/] - Quit Search 💃🏾""")
+                            [bright_red on bright_red]3[/] - Quit Search 💃🏾"""
+                )
                 if choice == "1":
                     continue
                 elif choice == "2":
-                    return None  # Return to main search
+                    return None
                 else:
-                    return None  # Quit search
+                    return None
             else:
                 return search_results
 
-    # SEARCH_main #search.homepage
     def notes_search(self, console, prompt_func):
         while True:
-            self.console.print("""[bold white on bright_magenta]You are in Search: Notes 🔎 listed below are search parameters 👇👇👇 [/]
+            self.console.print(
+                """[bold white on bright_magenta]You are in Search: Notes 🔎 listed below are search parameters 👇👇👇 [/]
                                                                                                                             
                 [bright_green on green]content[/]   [magenta on bright_white]created_at[/]   [bright_yellow on bright_yellow]updated_at[/]     
-                """)
+                """
+            )
 
             user = (
                 prompt_func(
@@ -423,9 +414,11 @@ class NoteService:
             )
 
             if user == "content":
-                self.console.print("""[bright_green on bright_green] Search in content 🔎  👇👇👇 [/]
+                self.console.print(
+                    """[bright_green on bright_green] Search in content 🔎  👇👇👇 [/]
                                                                                                                                     
-                        """)
+                        """
+                )
                 search_key = prompt_func(
                     "[bright_green on bright_green]Please enter a keyword  👉👉👉[/]",
                     required=True,
@@ -433,10 +426,12 @@ class NoteService:
                 self.__search_loop(user, search_key, prompt_func)
 
             elif user in ["created_at", "updated_at"]:
-                self.console.print("""[magenta on bright_white] You are in Search by date in Notes 🔎 this is what you can type 👇👇👇 [/]
+                self.console.print(
+                    """[magenta on bright_white] You are in Search by date in Notes 🔎 this is what you can type 👇👇👇 [/]
                                                                                                                                 
                             [magenta on bright_white]today[/]   [magenta on bright_white]yesterday[/]   [magenta on bright_white]YYYY-MM-DD[/]     
-                            """)
+                            """
+                )
 
                 search_key = prompt_func(
                     "[magenta on bright_white]Please enter a date 👉👉👉[/]",

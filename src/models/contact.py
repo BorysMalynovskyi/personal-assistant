@@ -4,8 +4,6 @@ from typing import Optional, List
 from utils import now
 
 
-
-
 @dataclass
 class Contact:
     """Represents an address-book entry with optional channels."""

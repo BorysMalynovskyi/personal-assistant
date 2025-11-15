@@ -11,6 +11,7 @@ Personal Assistant is a terminal-based application that helps you organize your 
 - **Edit contacts** including name, address, phones, emails, and birthday
 - **List contacts** with formatted table output and search/filter capabilities
 - **Delete contacts** with confirmation prompts
+- **Search contacts** 
 - **Birthday tracking** with upcoming birthday notifications
 - **Phone and email validation** ensuring data integrity
 
@@ -19,6 +20,7 @@ Personal Assistant is a terminal-based application that helps you organize your 
 - **Edit notes** to update content and tags
 - **List notes** with filtering by tags
 - **Delete notes**
+- **Search notes**
 - **Tag-based organization** for easy categorization
 
 ### User Interface
@@ -76,12 +78,14 @@ python src/app.py
 - `edit-contact` or `edit` - Edit an existing contact
 - `list-contacts` or `list` - Display all contacts
 - `delete-contact` or `delete` - Remove a contact
+- `search-contacts` - Searches contacts
 
 #### Note Commands
 - `add-note` or `note-add` - Create a new note
 - `edit-note` or `note-edit` - Modify an existing note
 - `list-notes` or `note-list` - Show all notes
 - `delete-note` or `note-delete` - Delete a note
+- `search-notes` - Searches notes
 
 #### General Commands
 - `help` - Display help information

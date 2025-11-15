@@ -199,14 +199,8 @@ class ContactService:
         name = prompt("Name: ", required=True)
         address = prompt("Address (optional): ")
         birthday = prompt("Birthday YYYY-MM-DD (optional): ")
-        phones = prompt_sequence(
-            "Phones (comma-separated, blank=skip): ",
-            hint="Use digits with optional '+' prefix, 9-12 digits per phone.",
-        )
-        emails = prompt_sequence(
-            "Emails (comma-separated, blank=skip): ",
-            hint="Provide valid addresses like user@example.com.",
-        )
+        phones = prompt_sequence("Phones (comma-separated, blank=skip): ")
+        emails = prompt_sequence("Emails (comma-separated, blank=skip): ")
 
         contact = self.add(
             name=name or "",
@@ -487,18 +481,12 @@ class ContactService:
             contact.birthday = birthday
             has_updates = True
 
-        phones = prompt_sequence(
-            "New phones (comma-separated, blank=skip): ",
-            hint="Use digits with optional '+' prefix, 9-12 digits per phone.",
-        )
+        phones = prompt_sequence("New phones (comma-separated, blank=skip): ")
         if phones is not None:
             contact.phones = phones
             has_updates = True
 
-        emails = prompt_sequence(
-            "New emails (comma-separated, blank=skip): ",
-            hint="Provide valid addresses like user@example.com.",
-        )
+        emails = prompt_sequence("New emails (comma-separated, blank=skip): ")
         if emails is not None:
             contact.emails = emails
             has_updates = True

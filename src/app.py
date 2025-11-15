@@ -122,6 +122,7 @@ def run_cli(
         "note-list",
         "delete-note",
         "note-delete",
+        "search-notes",
         "search-note",
         "close",
         "exit",
@@ -143,7 +144,7 @@ def run_cli(
             "[bold cyan]Contacts:[/] add-contact, edit-contact, list-contacts, delete-contact"
         )
         console.print(
-            "[bold cyan]Notes:[/] add-note, edit-note, list-notes, delete-note"
+            "[bold cyan]Notes:[/] add-note, edit-note, list-notes, delete-note, search-notes"
         )
         console.print("[bold cyan]General:[/] exit")
     else:
@@ -185,6 +186,8 @@ def run_cli(
                 note_service.handle_list(console)
             elif note_service and cmd in ["delete-note", "note-delete"]:
                 note_service.handle_delete(console, prompt_with_session)
+            elif note_service and cmd in ["search-notes", "note-search"]:
+                note_service.handle_search(console, prompt_with_session)
             elif cmd == "search-contact":
                 contact_service.handle_find(console, prompt_with_session)
             elif cmd == "help":

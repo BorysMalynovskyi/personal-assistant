@@ -5,6 +5,7 @@ from typing import List
 from ..utils import now
 
 
+
 @dataclass
 class Note:
     """A data model for a Note in a note-taking application."""

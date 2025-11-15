@@ -183,7 +183,7 @@ def run_cli(
                     console, prompt_with_session, prompt_seq_with_session
                 )
             elif note_service and cmd in ["list-notes", "note-list"]:
-                note_service.handle_list(console)
+                note_service.handle_list(console, prompt_seq_with_session)
             elif note_service and cmd in ["delete-note", "note-delete"]:
                 note_service.handle_delete(console, prompt_with_session)
             elif note_service and cmd in ["search-notes", "note-search"]:

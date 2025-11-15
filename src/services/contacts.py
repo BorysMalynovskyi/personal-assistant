@@ -8,7 +8,7 @@ from storage import JSONStorage, StoragePayload
 from uuid import uuid4
 from models import Contact
 from utils import now, DATE_FORMAT, sort
-from validation import (
+from .validation import (
     InvalidBirthdayException,
     InvalidEmailException,
     InvalidPhoneException,

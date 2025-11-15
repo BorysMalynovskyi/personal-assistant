@@ -1,8 +1,14 @@
 from datetime import datetime, timezone
 from typing import List, Optional, TypeVar
+from uuid import uuid4
 
 
 DATE_FORMAT = "%Y-%m-%d"
+
+
+def generate_id() -> str:
+    """Return a random UUID string for new entities."""
+    return str(uuid4())
 
 
 def now() -> str:

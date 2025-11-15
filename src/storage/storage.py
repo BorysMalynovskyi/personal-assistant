@@ -3,14 +3,18 @@ import os
 import shutil
 import tempfile
 from pathlib import Path
-from typing import List
+from typing import List, Optional
 from models import Contact, Note
 
 
 class StoragePayload:
-    def __init__(self, contacts=None, notes=None):
-        self.contacts: List[Contact] = contacts or []
-        self.notes: List[Note] = notes or []
+    def __init__(
+        self,
+        contacts: Optional[List[Contact]] = None,
+        notes: Optional[List[Note]] = None,
+    ):
+        self.contacts = contacts
+        self.notes = notes
 
 
 class JSONStorage:
@@ -65,8 +69,8 @@ class JSONStorage:
     ) -> StoragePayload:
 
         payload = StoragePayload(
-            contacts=list(existing.contacts),
-            notes=list(existing.notes),
+            contacts=list(existing.contacts) if existing.contacts is not None else [],
+            notes=list(existing.notes) if existing.notes is not None else [],
         )
 
         if dataToUpdate.contacts is not None:

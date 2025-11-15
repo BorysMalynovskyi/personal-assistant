@@ -51,7 +51,7 @@ class Validation:
         else:
             return True
 
-    # BIRTHDAY валідація
+    # BIRTHDAY validation
     def validate_birthday(self, birthday: str) -> bool:
         birthday = birthday.strip()
 

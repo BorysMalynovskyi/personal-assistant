@@ -199,12 +199,8 @@ class ContactService:
         name = prompt("Name: ", required=True)
         address = prompt("Address (optional): ")
         birthday = prompt("Birthday YYYY-MM-DD (optional): ")
-        phones = prompt_sequence(
-            "Phones (comma-separated, blank=skip): "
-        )
-        emails = prompt_sequence(
-            "Emails (comma-separated, blank=skip): "
-        )
+        phones = prompt_sequence("Phones (comma-separated, blank=skip): ")
+        emails = prompt_sequence("Emails (comma-separated, blank=skip): ")
 
         contact = self.add(
             name=name or "",
@@ -322,8 +318,62 @@ class ContactService:
         self.__pretty_print(console, contacts)
 
     def find(self, query: str) -> List[Contact]:
-        """TODO: case-insensitive search across name/address/phones/emails."""
-        raise NotImplementedError("TODO: implement ContactService.find")
+        """
+        Case-insensitive search across name/address/phones/emails.
+        Returns a list of matching Contact objects.
+        """
+        # Prepare query: remove extra spaces and convert to lowercase
+        query = query.strip().casefold()
+        if not query:
+            return []  # Return empty list if query is empty
+
+        contacts = self._load_contacts()
+        found_contacts: List[Contact] = []
+
+        for entry in contacts:
+            is_match = False
+
+            # 1. Search in name
+            name = entry.get("name", "")
+            if isinstance(name, str) and query in name.casefold():
+                is_match = True
+
+            # 2. Search in address (if not found yet)
+            if not is_match:
+                address = entry.get("address")
+                if address and isinstance(address, str) and query in address.casefold():
+                    is_match = True
+
+            # 3. Search in phones (if not found yet)
+            if not is_match:
+                phones = entry.get("phones", [])
+                if isinstance(phones, list):
+                    for phone in phones:
+                        # For phones, casefold is not needed, only 'in'
+                        if isinstance(phone, str) and query in phone:
+                            is_match = True
+                            break  # Stop searching in phones, match found
+
+            # 4. Search in email (if not found yet)
+            if not is_match:
+                emails = entry.get("emails", [])
+                if isinstance(emails, list):
+                    for email in emails:
+                        if isinstance(email, str) and query in email.casefold():
+                            is_match = True
+                            break  # Stop searching in email, match found
+
+            # If match was found in any field, add Contact object to list
+            if is_match:
+                try:
+                    # Convert dict to Contact object
+                    found_contacts.append(Contact(**entry))
+                except Exception:
+                    # Ignore corrupted records that cannot be
+                    # converted to Contact
+                    pass
+
+        return found_contacts
 
     def edit(self, contact: Contact) -> Contact:
         """Update a contact using strongly-typed data."""
@@ -393,6 +443,19 @@ class ContactService:
         self._save_contacts(contacts)
         return Contact(**entry)
 
+    def handle_find(self, console: Console, prompt: PromptFn) -> None:
+        query = prompt("Enter search query: ", required=True)
+        if not query:
+            console.print("[bold red]Search query cannot be empty.[/]")
+            return
+
+        try:
+            contacts_list_of_objects = self.find(query)  # Returns List[Contact]
+            contact_dicts = [asdict(contact) for contact in contacts_list_of_objects]
+            self.__pretty_print(console, contact_dicts)
+        except ValueError as e:
+            console.print(f"[bold red]Error during search: {e}[/]")
+
     def handle_edit(
         self,
         console: Console,
@@ -418,16 +481,12 @@ class ContactService:
             contact.birthday = birthday
             has_updates = True
 
-        phones = prompt_sequence(
-            "New phones (comma-separated, blank=skip): "
-        )
+        phones = prompt_sequence("New phones (comma-separated, blank=skip): ")
         if phones is not None:
             contact.phones = phones
             has_updates = True
 
-        emails = prompt_sequence(
-            "New emails (comma-separated, blank=skip): "
-        )
+        emails = prompt_sequence("New emails (comma-separated, blank=skip): ")
         if emails is not None:
             contact.emails = emails
             has_updates = True

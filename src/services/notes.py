@@ -1,4 +1,4 @@
-from typing import List, Optional, Dict, Any
+from typing import List, Optional, Dict, Any, cast
 from dataclasses import asdict
 from datetime import date, datetime, timedelta
 from uuid import uuid4
@@ -79,7 +79,7 @@ class NoteService:
         """List notes filtered by tags and sorted by 'created' or 'text'."""
         # Work by Volodymyr Yusyp beneath (Filter by tags)
         payload: StoragePayload = self.storage.load()
-        notes = payload.notes
+        notes = cast(List[Note], payload.notes)
         res = list()
 
         if tags:

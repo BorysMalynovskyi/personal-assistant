@@ -3,12 +3,14 @@ import os
 import shutil
 import tempfile
 from pathlib import Path
-from typing import Dict, Any, Optional, TypedDict, List
+from typing import List
+from models import Contact, Note
 
 
-class StoragePayload(TypedDict):
-    contacts: List[Dict[str, Any]]
-    notes: List[Dict[str, Any]]
+class StoragePayload:
+    def __init__(self, contacts=None, notes=None):
+        self.contacts: List[Contact] = contacts or []
+        self.notes: List[Note] = notes or []
 
 
 class JSONStorage:
@@ -36,7 +38,8 @@ class JSONStorage:
         FileNotFoundError
             If the storage file disappeared after initialization.
         ValueError
-            If the JSON payload cannot be parsed or does not satisfy the schema.
+            If the JSON payload cannot be parsed or does not satisfy
+            the schema.
         """
         if not self.path.exists():
             raise FileNotFoundError(f"Storage file not found: {self.path}")
@@ -46,7 +49,7 @@ class JSONStorage:
             raise ValueError(f"Corrupted storage data at {self.path}")
         return payload
 
-    def save(self, data: Dict[str, Any]) -> None:
+    def save(self, data: StoragePayload) -> None:
         """
         Write data atomically and update the backup copy.
 
@@ -54,57 +57,36 @@ class JSONStorage:
         to prevent accidental data loss.
         """
         existing = self.load()
-        payload = self._normalize_payload(data, base=existing)
+        payload = self._merge(data, existing)
         self._write_json(self.path, payload)
 
-    def _normalize_payload(
-        self, data: Dict[str, Any], base: Optional[StoragePayload] = None
+    def _merge(
+        self, dataToUpdate: StoragePayload, existing: StoragePayload
     ) -> StoragePayload:
-        """Ensure mandatory keys exist and have the expected types."""
-        if not isinstance(data, dict):
-            raise ValueError("Storage payload must be a dict.")
 
-        payload: StoragePayload = {
-            "contacts": [],
-            "notes": [],
-        }
+        payload = StoragePayload(
+            contacts=list(existing.contacts),
+            notes=list(existing.notes),
+        )
 
-        if isinstance(base, dict):
-            if "contacts" in base:
-                payload["contacts"] = base["contacts"]
-            if "notes" in base:
-                payload["notes"] = base["notes"]
-
-        if "contacts" in data:
-            contacts = data["contacts"]
-            if not isinstance(contacts, list):
+        if dataToUpdate.contacts is not None:
+            if not isinstance(dataToUpdate.contacts, list):
                 raise ValueError("`contacts` entry must be a list.")
-            payload["contacts"] = contacts
+            payload.contacts = list(dataToUpdate.contacts)
 
-        if "notes" in data:
-            notes = data["notes"]
-            if not isinstance(notes, list):
+        if dataToUpdate.notes is not None:
+            if not isinstance(dataToUpdate.notes, list):
                 raise ValueError("`notes` entry must be a list.")
-            payload["notes"] = notes
+            payload.notes = list(dataToUpdate.notes)
 
         return payload
 
     def _ensure_parent_dir(self, path: Path) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
 
-    def _read_json(self, path: Path) -> Optional[StoragePayload]:
-        try:
-            with path.open("r", encoding="utf-8") as fp:
-                payload = json.load(fp)
-        except FileNotFoundError:
-            return None
-        except (json.JSONDecodeError, OSError, PermissionError):
-            return None
-
-        try:
-            return self._normalize_payload(payload)
-        except ValueError:
-            return None
+    def _read_json(self, path: Path) -> StoragePayload:
+        with path.open("r", encoding="utf-8") as fp:
+            return json.load(fp)
 
     def _write_json(self, path: Path, payload: StoragePayload) -> None:
         self._ensure_parent_dir(path)
@@ -119,7 +101,6 @@ class JSONStorage:
             os.replace(tmp_name, path)
             shutil.copy2(path, self.backup_path)
         except Exception:
-            # Ensure no temporary files are left behind on failure.
             if os.path.exists(tmp_name):
                 os.remove(tmp_name)
             raise

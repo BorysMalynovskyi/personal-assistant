@@ -1,17 +1,15 @@
-"""Service layer for managing notes in a note-taking application."""
-
 from typing import List, Optional, Dict, Any
 from dataclasses import asdict
 from datetime import datetime
-from ..models import Note
-from ..utils import generate_id
-from ..utils.utils import now
-
+from models import Note
+from storage import JSONStorage, StoragePayload
+from utils import now
+from uuid import uuid4
 
 class NoteService:
     """Service for managing notes."""
 
-    def __init__(self, storage):
+    def __init__(self, storage: JSONStorage):
         self.storage = storage
 
     def _format_datetime(self, iso_datetime: str) -> str:
@@ -24,20 +22,19 @@ class NoteService:
         except (ValueError, AttributeError):
             return iso_datetime  # Return original if parsing fails
 
-    def _load_notes(self) -> List[Dict[str, Any]]:
+    def _load_notes(self) -> List[Note]:
         payload = self.storage.load()
-        notes = payload.get("notes", [])
-        if not isinstance(notes, list):
+        if not isinstance(payload.notes, list):
             raise ValueError("Storage payload is corrupted.")
-        return notes
+        return payload.notes
 
-    def _save_notes(self, notes: List[Dict[str, Any]]) -> None:
-        self.storage.save({"notes": notes})
+    def _save_notes(self, notes: List[Note]) -> None:
+        self.storage.save(StoragePayload(notes=notes))
 
-    def _find_index(self, notes: List[Dict[str, Any]], ident: str) -> Optional[int]:
+    def _find_index(self, notes: List[Note], ident: str) -> Optional[int]:
         needle = ident.strip()
         for idx, item in enumerate(notes):
-            raw_id = item.get("id")
+            raw_id = item.id
             if isinstance(raw_id, str) and raw_id.strip() == needle:
                 return idx
         return None
@@ -51,11 +48,12 @@ class NoteService:
 
         timestamp = now()
         note = Note(
-            id=generate_id(),
+            id=str(uuid4()),
             text=cleaned_text,
             created_at=timestamp,
             updated_at=timestamp,
         )
+
 
         # Work by Volodymyr Yusyp beneath (Add tags) 57-67
         # Check if not None
@@ -68,7 +66,7 @@ class NoteService:
                 raise TypeError(f"{tags} must be List type!")
 
         notes = self._load_notes()
-        notes.append(asdict(note))
+        notes.append(note)
         self._save_notes(notes)
         return note
 
@@ -77,8 +75,8 @@ class NoteService:
     ) -> List[Note]:
         """List notes filtered by tags and sorted by 'created' or 'text'."""
         # Work by Volodymyr Yusyp beneath (Filter by tags)
-        payload: dict = self.storage.load()
-        notes: list[Note] = [Note(**d) for d in payload.get("notes")]
+        payload: StoragePayload = self.storage.load()
+        notes = payload.notes
         res = list()
 
         if tags:
@@ -99,6 +97,7 @@ class NoteService:
 
         return res
 
+    # TODO: Volodymyr test please
     def edit(self, ident: str, **fields) -> Note:
         """Update note text/tags; return updated Note."""
         notes = self._load_notes()
@@ -106,15 +105,15 @@ class NoteService:
         if idx is None:
             raise ValueError(f"Note '{ident}' not found.")
 
-        entry = dict(notes[idx])
+        entry = notes[idx]
         has_changes = False
 
         if "text" in fields:
             new_text = fields["text"]
             if not isinstance(new_text, str) or not new_text.strip():
                 raise ValueError("Note text cannot be empty.")
-            if entry.get("text") != new_text.strip():
-                entry["text"] = new_text.strip()
+            if entry.text != new_text.strip():
+                entry.text = new_text.strip()
                 has_changes = True
 
         if "tags" in fields:
@@ -124,17 +123,17 @@ class NoteService:
             cleaned_tags = [
                 tag.strip() for tag in new_tags if isinstance(tag, str) and tag.strip()
             ]
-            if entry.get("tags", []) != cleaned_tags:
-                entry["tags"] = cleaned_tags
+            if entry.tags != cleaned_tags:
+                entry.tags = cleaned_tags
                 has_changes = True
 
         if not has_changes:
             raise ValueError("No changes detected.")
 
-        entry["updated_at"] = now()
+        entry.updated_at = now()
         notes[idx] = entry
         self._save_notes(notes)
-        return Note(**entry)
+        return entry
 
     def delete(self, ident: str) -> bool:
         """Delete a note by id. Returns True if deleted."""
@@ -172,10 +171,14 @@ class NoteService:
     def handle_list(self, console, prompt_sequence_func):
         """Handle listing all notes via CLI."""
         try:
-            tags_input = prompt_sequence_func("Tags filter (comma-separated, optional): ")
+            tags_input = prompt_sequence_func(
+                "Tags filter (comma-separated, optional): "
+            )
             tags = tags_input if tags_input else None
-            sort_input = prompt_sequence_func("Sort filter (created[default]/text) (optional): ")
-            sort, *_ = sort_input if sort_input else 'created'
+            sort_input = prompt_sequence_func(
+                "Sort filter (created[default]/text) (optional): "
+            )
+            sort, *_ = sort_input if sort_input else "created"
             notes = self.list_by_tag(tags, sort)
             if not notes:
                 console.print("[bold yellow]No notes found.[/]")

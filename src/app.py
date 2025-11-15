@@ -8,7 +8,6 @@ from rich.table import Table
 from .services import ContactService, NoteService
 from .settings_dev import CONTACTS_DATA_PATH
 from .storage import JSONStorage
-from pathlib import Path
 
 from functools import partial
 import difflib

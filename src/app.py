@@ -74,12 +74,14 @@ def show_help(console: Console):
     table.add_row("edit-contact", "Change a contact's phone \\[name] \\[old] \\[new]")
     table.add_row("list-contacts", "Show all contacts")
     table.add_row("delete-contact", "Delete a contact \\[name]")
+    table.add_row("search-contact", "Enter search query: \\[query]")
     table.add_row("notes", "Legacy command (deprecated)")
     table.add_row("", "")
     table.add_row("add-note", "Add a new note \\[text]")
     table.add_row("edit-note", "Edit a note \\[id] \\[new text]")
     table.add_row("list-notes", "Show all notes")
     table.add_row("delete-note", "Delete a note \\[id]")
+    table.add_row("search-note", "Enter search query: \\[query]")
     table.add_row("", "")
     table.add_row("help", "Show this help table")
     table.add_row("close / exit", "Exit the program")
@@ -103,6 +105,7 @@ def run_cli(
         "edit-contact",
         "list",
         "list-contacts",
+        "search-contact",
         "delete",
         "delete-contact",
         "notes",
@@ -114,6 +117,7 @@ def run_cli(
         "note-list",
         "delete-note",
         "note-delete",
+        "search-note",
         "close",
         "exit",
         "help",
@@ -177,6 +181,8 @@ def run_cli(
                 note_service.handle_list(console)
             elif note_service and cmd in ["delete-note", "note-delete"]:
                 note_service.handle_delete(console, prompt_with_session)
+            elif cmd == "search-contact":
+                contact_service.handle_find(console, prompt_with_session)
             elif cmd == "help":
                 show_help(console)
 

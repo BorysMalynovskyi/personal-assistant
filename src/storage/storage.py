@@ -51,7 +51,7 @@ class JSONStorage:
         payload = self._read_json(self.path)
         if payload is None:
             raise ValueError(f"Corrupted storage data at {self.path}")
-        return payload
+        return StoragePayload(contacts=payload.get("contacts",[]), notes=payload.get("notes", [])) #wraped payload into StoragePayload, because .load() returns DICT.
 
     def save(self, data: StoragePayload) -> None:
         """

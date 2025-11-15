@@ -29,7 +29,7 @@ class NoteService:
         payload = self.storage.load()
         if not isinstance(payload.notes, list):
             raise ValueError("Storage payload is corrupted.")
-        return payload.notes
+        return  payload.notes
 
     def _save_notes(self, notes: List[Note]) -> None:
         self.storage.save(StoragePayload(notes=notes))
@@ -322,24 +322,12 @@ class NoteService:
                 """
         )
 
-        user = prompt_seqeunce_func(
-            f"[bright_blue on bright_blue]Please enter a name of parameter 👉👉👉[/]"
-        )
+        user = self.console.print(f"""[bright_blue on bright_blue]Please enter a name of parameter 👉👉👉[/]""")
         search_key: str = ""
         match user:
             case "content":
-                self.console.print(
-                    f"""[bright_green on bright_green] Search in content 🔎  👇👇👇 [/]
-                                                                                                                                    
-                        """
-                )
-                search_key = (
-                    prompt_seqeunce_func(
-                        f"[bright_green on bright_green]Please enter a keyword  👉👉👉[/]"
-                    )
-                    .lower()
-                    .strip()
-                )
+                self.console.print(f"[bright_green on bright_green] Search in content 🔎  👇👇👇 [/]")                                                                                                     
+                search_key = self.console.print(f"[bright_green on bright_green]Please enter a keyword  👉👉👉[/]").lower().strip()
                 self.__handle_choice(self.__search(user, search_key))
 
             case "created_at" | "updated_at":
@@ -352,7 +340,7 @@ class NoteService:
 
                 search_key = (
                     self.keyword_to_date(
-                        prompt_seqeunce_func(
+                        self.console.print(
                             f"[magenta on bright_white]Please enter a date 👉👉👉[/]"
                         )
                     )
@@ -367,12 +355,12 @@ class NoteService:
                 )
                 self.__handle_choice(self.__search(user, search_key))
 
-    def __handle_choice(self, result: Callable, prompt_seqeunce_func):
+    def __handle_choice(self, result: list):
         if not result:
             self.console.print(
                 "[bright_black on bright_black]I've found...nothing. unfortunatelly 🥹[/]"
             )
-            choice = prompt_seqeunce_func(
+            choice = self.console.print(
                 f"""[bright_blue on bright_blue]You can:[/]
                         [bright_green on bright_green]1[/] - Try again(same parameter)
                         [bold white on bright_magenta]2[/] - Return to Seacrh 🏠
@@ -387,18 +375,18 @@ class NoteService:
                     return
         else:
             self.console.print("[magenta on bright_white] 🥳 I've found: [/]")
-            for i, note in enumerate(result, 1):
-                self.console.print(f"{i}.([magenta on bright_white]{note['text']}[/])")
-                ####вибрати нотатку
-                i = int(prompt_seqeunce_func(f"select a note by number:"))
+            for note in range(len(result)):
+                self.console.print(f"{note+1}.([magenta on bright_white]{result[note].text}[/])")
+            ####вибрати нотатку
+            
+            note_id = int(self.console.print(f"select a note by number:"))-1
 
-            action = prompt_seqeunce_func(
+            action = self.console.print(
                 f"""[bright_blue on bright_blue]You can:[/]
-                        [bright_green on bright_green]1[/] - View
-                        [bold white on bright_magenta]2[/] - Edit 🏠
-                        [bright_red on bright_red]3[/] - Delete 💃🏾"""
+                        [bold white on bright_magenta]1[/] - Edit 🏠
+                        [bright_red on bright_red]2[/] - Delete 💃🏾"""
             )
-            note_action = {i: action}
+            note_action 
             match note_action[i]:
                 case "1":
                     result[note]
@@ -428,22 +416,27 @@ class NoteService:
 
     def __filter(self, user, search_key):
         notes = self._load_notes()
+        print(type(notes), notes)
         results = []
         if user == "content":
-            results += [note for note in notes if re.search(search_key, note["text"])]
+            results += [note for note in notes if re.search(search_key, note.text)]
 
-        else:
-            results += [
-                note
-                for note in notes
-                if note[user].date() == self.__keyword_to_date(search_key)
-            ]
+        elif user == "created_at":
+            results += [note for note in notes if re.search(self.__keyword_to_date(search_key),note.created_at)]
             if results:
                 self.console.print("[magenta on bright_white] 🥳 I have found: [/]")
                 for i, note in enumerate(results, 1):
                     self.console.print(
-                        f"{i}. {note['text']} ([magenta on bright_white]{note[user].strftime('%Y-%m-%d')}[/])"
+                        f"{i}. {note.text} ([magenta on bright_white]{ note.created_at}[/] )"
                     )
+        elif user == "updated_at":
+            results += [note for note in notes if re.search(self.__keyword_to_date(search_key),note.updated_at)]
+            if results:
+                self.console.print("[magenta on bright_white] 🥳 I have found: [/]")
+                for i, note in enumerate(results, 1):
+                    self.console.print(
+                        f"{i}. {note.text} ([magenta on bright_white]{ note.updated_at}[/] )"
+                    )            
             else:
                 self.console.print(
                     "[bright_black on bright_black]I've found...nothing. unfortunatelly 🥹[/]"

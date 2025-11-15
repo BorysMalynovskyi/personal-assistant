@@ -190,6 +190,7 @@ def run_cli(
                 note_service.handle_search(console, prompt_with_session)
             elif cmd == "search-contact":
                 contact_service.handle_find(console, prompt_with_session)
+                note_service.handle_search(console, prompt_seq_with_session)
             elif cmd == "help":
                 show_help(console)
 

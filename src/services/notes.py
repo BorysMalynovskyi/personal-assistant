@@ -310,8 +310,108 @@ class NoteService:
         except (OSError, KeyError) as e:
             console.print(f"[bold red]Error deleting note: {e}[/]")
 
-    def __keyword_to_date(self, keyword) -> Optional[date]:
-        keyword = keyword.lower()
+    # Mariia Ruda - Search notes 📝
+
+    def handle_search(self, console, prompt_seqeunce_func):
+        # handle search function
+        # when user passes search command. we show search.home
+
+        self.console.print(
+            f"""[bold white on bright_magenta]You are in Search: Notes 🔎 listed below are search parameters 👇👇👇 [/]
+                                                                                                                            
+                [bright_green on green]content[/]   [magenta on bright_white]created_at[/]   [bright_yellow on bright_yellow]updated_at[/]     
+                """
+        )
+
+        user = prompt_seqeunce_func(
+            f"[bright_blue on bright_blue]Please enter a name of parameter 👉👉👉[/]"
+        )
+        search_key = ""
+        match user:
+            case "content":
+                self.console.print(
+                    f"""[bright_green on bright_green] Search in content 🔎  👇👇👇 [/]
+                                                                                                                                    
+                        """
+                )
+                search_key = (
+                    prompt_seqeunce_func(
+                        f"[bright_green on bright_green]Please enter a keyword  👉👉👉[/]"
+                    )
+                    .lower()
+                    .strip()
+                )
+                self.__handle_choice(self.__search(user, search_key))
+
+            case "created_at" | "updated_at":
+                self.console.print(
+                    f"""[magenta on bright_white] You are in Search by date in Notes 🔎 this is what you can type 👇👇👇 [/]
+                                                                                                                                
+                            [magenta on bright_white]today[/]   [magenta on bright_white]yesterday[/]   [magenta on bright_white]YYYY-MM-DD[/]     
+                            """
+                )
+
+                search_key = (
+                    self.keyword_to_date(
+                        prompt_seqeunce_func(
+                            f"[magenta on bright_white]Please enter a date 👉👉👉[/]"
+                        )
+                    )
+                    .lower()
+                    .strip()
+                )
+                self.__handle_choice(self.__search(user, search_key))
+
+            case _:
+                self.console.print(
+                    f"[bright_black on bright_black]Nothing seems to match provided key...{user}[/]"
+                )
+                self.__handle_choice(self.__search(user, search_key))
+
+    def __handle_choice(self, result: callable, prompt_seqeunce_func):
+        if not result:
+            self.console.print(
+                "[bright_black on bright_black]I've found...nothing. unfortunatelly 🥹[/]"
+            )
+            choice = prompt_seqeunce_func(
+                f"""[bright_blue on bright_blue]You can:[/]
+                        [bright_green on bright_green]1[/] - Try again(same parameter)
+                        [bold white on bright_magenta]2[/] - Return to Seacrh 🏠
+                        [bright_red on bright_red]3[/] - Quit Search 💃🏾"""
+            )
+            match choice:
+                case "1":
+                    return
+                case "2":
+                    return
+                case "3":
+                    return
+        else:
+            self.console.print("[magenta on bright_white] 🥳 I've found: [/]")
+            for i, note in enumerate(result, 1):
+                self.console.print(f"{i}.([magenta on bright_white]{note['text']}[/])")
+                ####вибрати нотатку
+                i = int(prompt_seqeunce_func(f"select a note by number:"))
+
+            action = prompt_seqeunce_func(
+                f"""[bright_blue on bright_blue]You can:[/]
+                        [bright_green on bright_green]1[/] - View
+                        [bold white on bright_magenta]2[/] - Edit 🏠
+                        [bright_red on bright_red]3[/] - Delete 💃🏾"""
+            )
+            note_action = {i: action}
+            match note_action[i]:
+                case "1":
+                    result[note]
+                case "2":
+                    return  # edit
+                case "3":
+                    return  # delete
+
+    # to work with keywords for dates? like..fast dial
+
+    def __keyword_to_date(self, keyword) -> datetime.date:
+        keyword = keyword.lower().strip()  # на всяк випадок робимо lowercase
         today = datetime.today().date()
 
         if keyword == "today":
@@ -331,118 +431,30 @@ class NoteService:
         notes = self._load_notes()
         results = []
         if user == "content":
+            results += [note for note in notes if re.search(search_key, note["text"])]
+
+        else:
             results += [
                 note
                 for note in notes
-                if re.search(search_key, note.text, re.IGNORECASE)
+                if note[user].date() == self.__keyword_to_date(search_key)
             ]
             if results:
-                self.console.print("[magenta on bright_white] 🥳 I've found: [/]")
+                self.console.print("[magenta on bright_white] 🥳 I have found: [/]")
                 for i, note in enumerate(results, 1):
                     self.console.print(
-                        f"{i}. [magenta on bright_white]{note['text']}[/]"
+                        f"{i}. {note['text']} ([magenta on bright_white]{note[user].strftime('%Y-%m-%d')}[/])"
                     )
             else:
                 self.console.print(
-                    "[bright_black on bright_black]I've found...nothing. unfortunately 🥹[/]"
+                    "[bright_black on bright_black]I've found...nothing. unfortunatelly 🥹[/]"
                 )
-        else:
-            # Handle date filtering
-            target_date = self.__keyword_to_date(search_key)
-            if target_date:
-                for note in notes:
-                    note_date_str = note.updated_at or note.created_at
-                    if note_date_str:
-                        try:
-                            # Parse ISO datetime and extract date
-                            note_datetime = datetime.fromisoformat(
-                                note_date_str.replace("Z", "+00:00")
-                            )
-                            note_date = note_datetime.date()
-                            if note_date == target_date:
-                                results.append(note)
-                        except (ValueError, AttributeError):
-                            continue
 
-                if results:
-                    self.console.print("[magenta on bright_white] 🥳 I have found: [/]")
-                    for i, note in enumerate(results, 1):
-                        self.console.print(
-                            f"{i}. {note['text']} ([magenta on bright_white]{target_date.strftime('%Y-%m-%d')}[/])"
-                        )
-                else:
-                    self.console.print(
-                        "[bright_black on bright_black]I've found...nothing. unfortunately 🥹[/]"
-                    )
         return results
 
-    def __search_loop(self, parameter: str, query, prompt_func):
+    # SEARCH_loop
+
+    def __search(self, parameter: str, query):
         while True:
             search_results = self.__filter(parameter, query)
-            if not search_results:
-                choice = prompt_func(
-                    """[bright_blue on bright_blue]You can:[/]
-                            [bright_green on bright_green]1[/] - Try again(same parameter)
-                            [bold white on bright_magenta]2[/] - Return to Search 🏠
-                            [bright_red on bright_red]3[/] - Quit Search 💃🏾"""
-                )
-                if choice == "1":
-                    continue
-                elif choice == "2":
-                    return None
-                else:
-                    return None
-            else:
-                return search_results
-
-    def notes_search(self, console, prompt_func):
-        while True:
-            self.console.print(
-                """[bold white on bright_magenta]You are in Search: Notes 🔎 listed below are search parameters 👇👇👇 [/]
-                                                                                                                            
-                [bright_green on green]content[/]   [magenta on bright_white]created_at[/]   [bright_yellow on bright_yellow]updated_at[/]     
-                """
-            )
-
-            user = (
-                prompt_func(
-                    "[bright_blue on bright_blue]Please enter a name of parameter 👉👉👉[/]",
-                    required=True,
-                )
-                .strip()
-                .lower()
-            )
-
-            if user == "content":
-                self.console.print(
-                    """[bright_green on bright_green] Search in content 🔎  👇👇👇 [/]
-                                                                                                                                    
-                        """
-                )
-                search_key = prompt_func(
-                    "[bright_green on bright_green]Please enter a keyword  👉👉👉[/]",
-                    required=True,
-                ).strip()
-                self.__search_loop(user, search_key, prompt_func)
-
-            elif user in ["created_at", "updated_at"]:
-                self.console.print(
-                    """[magenta on bright_white] You are in Search by date in Notes 🔎 this is what you can type 👇👇👇 [/]
-                                                                                                                                
-                            [magenta on bright_white]today[/]   [magenta on bright_white]yesterday[/]   [magenta on bright_white]YYYY-MM-DD[/]     
-                            """
-                )
-
-                search_key = prompt_func(
-                    "[magenta on bright_white]Please enter a date 👉👉👉[/]",
-                    required=True,
-                ).strip()
-                self.__search_loop(user, search_key, prompt_func)
-            else:
-                self.console.print(
-                    "[bright_black on bright_black]Nothing seems to match provided key...[/]"
-                )
-
-    def handle_search(self, console, prompt_func):
-        """Handle searching notes via CLI."""
-        return self.notes_search(console, prompt_func)
+            return search_results

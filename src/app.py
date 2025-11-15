@@ -81,6 +81,7 @@ def show_help(console: Console):
     table.add_row("edit-note", "Edit a note")
     table.add_row("list-notes", "Show all notes")
     table.add_row("delete-note", "Delete a note")
+    table.add_row("search-notes", "Search notes") #added notes search
     table.add_row("", "")
     table.add_row("help", "Show the help table")
     table.add_row("close / exit", "Exit the program")
@@ -115,6 +116,8 @@ def run_cli(
         "note-list",
         "delete-note",
         "note-delete",
+        "search-notes", # search note
+        "note-search", #search note
         "close",
         "exit",
         "help",
@@ -135,7 +138,7 @@ def run_cli(
             "[bold cyan]Contacts:[/] add-contact, edit-contact, list-contacts, delete-contact"
         )
         console.print(
-            "[bold cyan]Notes:[/] add-note, edit-note, list-notes, delete-note"
+            "[bold cyan]Notes:[/] add-note, edit-note, list-notes, delete-note, search-notes"
         )
         console.print("[bold cyan]General:[/] help, exit")
     else:
@@ -177,6 +180,8 @@ def run_cli(
                 note_service.handle_list(console, prompt_seq_with_session)
             elif note_service and cmd in ["delete-note", "note-delete"]:
                 note_service.handle_delete(console, prompt_with_session)
+            elif note_service and cmd in ["search-notes", "note-search"]:
+                note_service.handle_search(console, prompt_with_session)
             elif cmd == "help":
                 show_help(console)
 

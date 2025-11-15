@@ -23,15 +23,21 @@ def parse_input(user_input):
     cmd = cmd.strip().lower()
     return cmd, *args
 
-def _prompt(session: PromptSession, console: Console, message: str, *, required: bool = False) -> Optional[str]:
+
+def _prompt(
+    session: PromptSession, console: Console, message: str, *, required: bool = False
+) -> Optional[str]:
     while True:
         value = session.prompt(message, completer=None, auto_suggest=None).strip()
         if value or not required:
             return value if value else None
         console.print("[bold red]Value is required.[/]")
 
-def _prompt_sequence(session: PromptSession, console: Console, message: str) -> Optional[list[str]]:
-    # Використовуємо session.prompt() замість input()
+
+def _prompt_sequence(
+    session: PromptSession, console: Console, message: str
+) -> Optional[list[str]]:
+    # Use session.prompt() instead of input()
     raw = session.prompt(message, completer=None, auto_suggest=None).strip()
     if not raw:
         return None
@@ -52,23 +58,22 @@ def init_services() -> tuple[ContactService, Optional[NoteService]]:
 
 
 def get_closest_command(user_command, all_commands):
-    
-    matches = difflib.get_close_matches(
-        user_command, all_commands, n=1, cutoff=0.6
-    )
+    matches = difflib.get_close_matches(user_command, all_commands, n=1, cutoff=0.6)
     if matches:
         return matches[0]
     return None
 
+
 def show_help(console: Console):
-        
     print_console = Console()
-    
-    table = Table(title="Available Commands", show_header=True, header_style="bold magenta")
-    
+
+    table = Table(
+        title="Available Commands", show_header=True, header_style="bold magenta"
+    )
+
     table.add_column("Command", style="cyan", width=20)
-    table.add_column("Description", style="green", overflow="fold") 
-    
+    table.add_column("Description", style="green", overflow="fold")
+
     table.add_row("add-contact", "Add a new contact \\[name] \\[phone]")
     table.add_row("edit-contact", "Change a contact's phone \\[name] \\[old] \\[new]")
     table.add_row("list-contacts", "Show all contacts")
@@ -94,9 +99,9 @@ def run_cli(
     note_service: Optional[NoteService],
 ) -> None:
     """
-    Запускає CLI з інтегрованим prompt_toolkit.
+    Run CLI with integrated prompt_toolkit.
     """
-    
+
     all_commands = [
         "add",
         "add-contact",
@@ -129,9 +134,8 @@ def run_cli(
     input_session = PromptSession(auto_suggest=AutoSuggestFromHistory())
     prompt_with_session = partial(_prompt, input_session, console)
     prompt_seq_with_session = partial(_prompt_sequence, input_session, console)
-    # --- Кінець налаштування ---
+    # --- End of setup ---
 
-    
     if note_service:
         console.print("[bold cyan]Available commands:[/]")
         console.print(

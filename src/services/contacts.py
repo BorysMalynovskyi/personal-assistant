@@ -328,10 +328,10 @@ class ContactService:
         Case-insensitive search across name/address/phones/emails.
         Returns a list of matching Contact objects.
         """
-        # Готуємо запит: прибираємо зайві пробіли та переводимо в нижній регістр
+        # Prepare query: remove extra spaces and convert to lowercase
         query = query.strip().casefold()
         if not query:
-            return []  # Повертаємо порожній список, якщо запит порожній
+            return []  # Return empty list if query is empty
 
         contacts = self._load_contacts()
         found_contacts: List[Contact] = []
@@ -339,48 +339,48 @@ class ContactService:
         for entry in contacts:
             is_match = False
 
-            # 1. Пошук у імені
+            # 1. Search in name
             name = entry.get("name", "")
             if isinstance(name, str) and query in name.casefold():
                 is_match = True
 
-            # 2. Пошук в адресі (якщо ще не знайдено)
+            # 2. Search in address (if not found yet)
             if not is_match:
                 address = entry.get("address")
                 if address and isinstance(address, str) and query in address.casefold():
                     is_match = True
 
-            # 3. Пошук у телефонах (якщо ще не знайдено)
+            # 3. Search in phones (if not found yet)
             if not is_match:
                 phones = entry.get("phones", [])
                 if isinstance(phones, list):
                     for phone in phones:
-                        # Для телефонів не потрібен casefold, лише 'in'
+                        # For phones, casefold is not needed, only 'in'
                         if isinstance(phone, str) and query in phone:
                             is_match = True
-                            break  # Зупиняємо пошук у телефонах, збіг є
+                            break  # Stop searching in phones, match found
 
-            # 4. Пошук у email (якщо ще не знайдено)
+            # 4. Search in email (if not found yet)
             if not is_match:
                 emails = entry.get("emails", [])
                 if isinstance(emails, list):
                     for email in emails:
                         if isinstance(email, str) and query in email.casefold():
                             is_match = True
-                            break  # Зупиняємо пошук у email, збіг є
+                            break  # Stop searching in email, match found
 
-            # Якщо збіг був у будь-якому полі, додаємо об'єкт Contact до списку
+            # If match was found in any field, add Contact object to list
             if is_match:
                 try:
-                    # Перетворюємо dict на об'єкт Contact
+                    # Convert dict to Contact object
                     found_contacts.append(Contact(**entry))
                 except Exception:
-                    # Ігноруємо пошкоджені записи, які не можна
-                    # перетворити на Contact
+                    # Ignore corrupted records that cannot be
+                    # converted to Contact
                     pass
 
         return found_contacts
-    
+
     def edit(self, contact: Contact) -> Contact:
         """Update a contact using strongly-typed data."""
         if not isinstance(contact, Contact):
@@ -448,16 +448,15 @@ class ContactService:
         contacts[idx] = entry
         self._save_contacts(contacts)
         return Contact(**entry)
-    
+
     def handle_find(self, console: Console, prompt: PromptFn) -> None:
-        
         query = prompt("Enter search query: ", required=True)
         if not query:
             console.print("[bold red]Search query cannot be empty.[/]")
             return
-        
+
         try:
-            contacts_list_of_objects = self.find(query) # Повертає List[Contact]
+            contacts_list_of_objects = self.find(query)  # Returns List[Contact]
             contact_dicts = [asdict(contact) for contact in contacts_list_of_objects]
             self.__pretty_print(console, contact_dicts)
         except ValueError as e:

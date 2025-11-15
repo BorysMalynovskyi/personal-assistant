@@ -1,12 +1,12 @@
 from typing import List, Optional, Dict, Any
 from dataclasses import asdict
 from datetime import date, datetime, timedelta
-from models import Note
-from storage import JSONStorage, StoragePayload
-from utils import now
 from uuid import uuid4
 from rich.console import Console
 import re
+from ..storage import JSONStorage, StoragePayload
+from ..utils import now
+from ..models import Note
 
 
 class NoteService:

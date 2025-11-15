@@ -1,6 +1,6 @@
 from datetime import datetime
 from typing import Final
-from utils import DATE_FORMAT
+from ..utils import DATE_FORMAT
 import re
 
 

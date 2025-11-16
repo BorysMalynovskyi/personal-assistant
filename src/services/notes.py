@@ -80,8 +80,8 @@ class NoteService:
     ) -> List[Note]:
         """List notes filtered by tags and sorted by 'created' or 'text'."""
         # Work by Volodymyr Yusyp beneath (Filter by tags)
-        payload: dict = self.storage.load()
-        notes: list[Note] = [Note(**d) for d in payload.get("notes")]
+        payload = self.storage.load()
+        notes = payload.notes or []
         res = list()
 
         if tags:

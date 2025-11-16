@@ -4,6 +4,7 @@ import shutil
 import tempfile
 from pathlib import Path
 from typing import List, Optional
+from dataclasses import asdict
 from ..models import Contact, Note
 
 
@@ -33,25 +34,18 @@ class JSONStorage:
             raise FileNotFoundError(f"Storage file not found: {self.path}")
         self.backup_path = self.path.with_suffix(self.path.suffix + ".bak")
 
-    def load(self) -> StoragePayload:
+    def load(self) -> dict: # <-- Змінено тип повернення
         """
         Load JSON data from the main storage file.
-
-        Raises
-        ------
-        FileNotFoundError
-            If the storage file disappeared after initialization.
-        ValueError
-            If the JSON payload cannot be parsed or does not satisfy
-            the schema.
+        ...
         """
         if not self.path.exists():
             raise FileNotFoundError(f"Storage file not found: {self.path}")
 
         payload = self._read_json(self.path)
-        if payload is None:
+        if payload is None: # _read_json може повернути None, якщо json.load() не впорався
             raise ValueError(f"Corrupted storage data at {self.path}")
-        return payload 
+        return payload
 
     def save(self, data: StoragePayload) -> None:
         """
@@ -89,9 +83,13 @@ class JSONStorage:
     def _ensure_parent_dir(self, path: Path) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
 
-    def _read_json(self, path: Path) -> StoragePayload:
+    def _read_json(self, path: Path) -> dict: # <-- Змінено тип повернення
         with path.open("r", encoding="utf-8") as fp:
-            return json.load(fp)
+            raw_data = json.load(fp)
+        
+        # Просто повертаємо 'raw_data' (словник), 
+        # або порожній словник, якщо файл порожній
+        return raw_data if raw_data else {}
 
     def _write_json(self, path: Path, payload: StoragePayload) -> None:
         self._ensure_parent_dir(path)

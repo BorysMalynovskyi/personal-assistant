@@ -329,7 +329,7 @@ class NoteService:
         except ValueError:
             console.print("[bold red]Please enter a valid number.[/]")
         except (OSError, KeyError) as e:
-            console.print(f"[bold red]Error deleting note: {e}[/]")
+            console.print(f"[bold red]Error deleting note: {e}[/]") 
 
     # Mariia Ruda - Search notes 📝
 
@@ -458,7 +458,7 @@ class NoteService:
     def __keyword_to_date(self, keyword, console) -> datetime.date:
         keyword = keyword.lower().strip()  # на всяк випадок робимо lowercase
         today = datetime.today().date()
-
+        
         if keyword == "today":
             return today
         elif keyword == "yesterday":

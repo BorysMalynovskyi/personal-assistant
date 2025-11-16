@@ -152,9 +152,14 @@ class ContactService:
         if idx is None:
             raise ValueError(f"Contact '{ident}' not found.")
         entry = contacts[idx]
-        if not isinstance(entry, dict):
-            raise ValueError("Stored contact is corrupted: entry must be a mapping.")
-        return Contact(**entry)
+        if isinstance(entry, Contact):
+            return entry
+        elif isinstance(entry, dict):
+            return Contact(**entry)
+        else:
+            raise ValueError(
+                "Stored contact is corrupted: entry must be a Contact object or mapping."
+            )
 
     def add(
         self,

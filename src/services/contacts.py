@@ -1,13 +1,18 @@
+"""Python module for managing contacts in a personal assistant application."""
+
 import calendar
 from dataclasses import asdict
-from datetime import datetime, date, timedelta
+from datetime import date, datetime, timedelta
 from typing import Any, Callable, Dict, List, Optional, Union
+from uuid import uuid4
+
 from rich.console import Console
 from rich.table import Table
-from uuid import uuid4
-from ..utils import now, DATE_FORMAT, sort as sort_items
-from ..storage import JSONStorage, StoragePayload
+
 from ..models import Contact
+from ..storage import JSONStorage, StoragePayload
+from ..utils import DATE_FORMAT, now
+from ..utils import sort as sort_items
 from .validation import (
     InvalidBirthdayException,
     InvalidEmailException,
@@ -15,12 +20,13 @@ from .validation import (
     Validation,
 )
 
-
 PromptFn = Callable[..., Optional[str]]
 PromptSequenceFn = Callable[[str], Optional[List[str]]]
 
 
 class ContactService:
+    """Service for managing contacts."""
+
     EDITABLE_FIELDS = frozenset({"name", "address", "birthday", "phones", "emails"})
 
     def __init__(self, storage: JSONStorage, validator: Optional[Validation] = None):
@@ -200,6 +206,7 @@ class ContactService:
         prompt: PromptFn,
         prompt_sequence: PromptSequenceFn,
     ) -> None:
+        """Interactive contact creation flow."""
         name = prompt("Name: ", required=True)
         address = prompt("Address (optional): ")
         birthday = prompt("Birthday YYYY-MM-DD (optional): ")
@@ -317,6 +324,7 @@ class ContactService:
         console.print(table)
 
     def handle_list(self, console: Console, prompt: PromptFn) -> None:
+        """Interactive contact listing flow."""
         lookup_days = prompt(
             "Number of days to lookup upcoming birthdays (leave blank to list all): "
         )
@@ -444,6 +452,7 @@ class ContactService:
         return entry
 
     def handle_find(self, console: Console, prompt: PromptFn) -> None:
+        """Interactive contact search flow."""
         query = prompt("Enter search query: ", required=True)
         if not query:
             console.print("[bold red]Search query cannot be empty.[/]")
@@ -460,6 +469,7 @@ class ContactService:
         prompt: PromptFn,
         prompt_sequence: PromptSequenceFn,
     ) -> None:
+        """Interactive contact editing flow."""
         ident = prompt("Identifier (id or unique name): ", required=True) or ""
         contact = self.get(ident)
         has_updates = False
@@ -514,6 +524,7 @@ class ContactService:
         return True
 
     def handle_delete(self, console: Console, prompt: PromptFn) -> None:
+        """Interactive contact deletion flow."""
         ident = prompt("Name or Id: ", required=True)
         if self.delete(ident or ""):
             console.print("[bold green]Contact deleted successfully[/]")

@@ -1,10 +1,11 @@
 """Service layer for managing notes in a note-taking application."""
 
 import re
-from typing import List, Optional, Dict, Any
+from typing import List, Optional
 from dataclasses import asdict
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, date
 from rich.console import Console
+from ..storage import StoragePayload
 from ..models import Note
 from ..utils import generate_id
 from ..utils.utils import now
@@ -27,20 +28,20 @@ class NoteService:
         except (ValueError, AttributeError):
             return iso_datetime  # Return original if parsing fails
 
-    def _load_notes(self) -> List[Dict[str, Any]]:
+    def _load_notes(self) -> List[Note]:
         payload = self.storage.load()
-        notes = payload.get("notes", [])
+        notes = payload.notes or []
         if not isinstance(notes, list):
             raise ValueError("Storage payload is corrupted.")
         return notes
 
-    def _save_notes(self, notes: List[Dict[str, Any]]) -> None:
-        self.storage.save({"notes": notes})
+    def _save_notes(self, notes: List[Note]) -> None:
+        self.storage.save(StoragePayload(notes=notes))
 
-    def _find_index(self, notes: List[Dict[str, Any]], ident: str) -> Optional[int]:
+    def _find_index(self, notes: List[Note], ident: str) -> Optional[int]:
         needle = ident.strip()
         for idx, item in enumerate(notes):
-            raw_id = item.get("id")
+            raw_id = item.id
             if isinstance(raw_id, str) and raw_id.strip() == needle:
                 return idx
         return None
@@ -109,15 +110,15 @@ class NoteService:
         if idx is None:
             raise ValueError(f"Note '{ident}' not found.")
 
-        entry = dict(notes[idx])
+        entry = notes[idx]
         has_changes = False
 
         if "text" in fields:
             new_text = fields["text"]
             if not isinstance(new_text, str) or not new_text.strip():
                 raise ValueError("Note text cannot be empty.")
-            if entry.get("text") != new_text.strip():
-                entry["text"] = new_text.strip()
+            if entry.text != new_text.strip():
+                entry.text = new_text.strip()
                 has_changes = True
 
         if "tags" in fields:
@@ -127,14 +128,14 @@ class NoteService:
             cleaned_tags = [
                 tag.strip() for tag in new_tags if isinstance(tag, str) and tag.strip()
             ]
-            if entry.get("tags", []) != cleaned_tags:
-                entry["tags"] = cleaned_tags
+            if entry.tags != cleaned_tags:
+                entry.tags = cleaned_tags
                 has_changes = True
 
         if not has_changes:
             raise ValueError("No changes detected.")
 
-        entry["updated_at"] = now()
+        entry.updated_at = now()
         notes[idx] = entry
         self._save_notes(notes)
         return Note(**entry)
@@ -319,6 +320,10 @@ class NoteService:
     # to work with keywords for dates? like..fast dial
 
     def __keyword_to_date(self, keyword) -> Optional[datetime.date]:
+        # Handle case where keyword is already a date object
+        if isinstance(keyword, date):
+            return keyword
+
         keyword = keyword.lower()  # just in case, convert to lowercase
         today = datetime.today().date()
 
@@ -344,14 +349,12 @@ class NoteService:
             results += [
                 note
                 for note in notes
-                if re.search(search_key, note.get("text", ""), re.IGNORECASE)
+                if re.search(search_key, note.text, re.IGNORECASE)
             ]
             if results:
                 self.console.print("[magenta on bright_white] 🥳 I've found: [/]")
                 for i, note in enumerate(results, 1):
-                    self.console.print(
-                        f"{i}. [magenta on bright_white]{note['text']}[/]"
-                    )
+                    self.console.print(f"{i}. [magenta on bright_white]{note.text}[/]")
             else:
                 self.console.print(
                     "[bright_black on bright_black]I've found...nothing. unfortunately 🥹[/]"
@@ -361,7 +364,7 @@ class NoteService:
             target_date = self.__keyword_to_date(search_key)
             if target_date:
                 for note in notes:
-                    note_date_str = note.get(user, "")
+                    note_date_str = getattr(note, user, "")
                     if note_date_str:
                         try:
                             # Parse ISO datetime and extract date
@@ -378,7 +381,7 @@ class NoteService:
                     self.console.print("[magenta on bright_white] 🥳 I have found: [/]")
                     for i, note in enumerate(results, 1):
                         self.console.print(
-                            f"{i}. {note['text']} ([magenta on bright_white]{target_date.strftime('%Y-%m-%d')}[/])"
+                            f"{i}. {note.text} ([magenta on bright_white]{target_date.strftime('%Y-%m-%d')}[/])"
                         )
                 else:
                     self.console.print(
@@ -407,6 +410,7 @@ class NoteService:
 
     # SEARCH_main #search.homepage
     def notes_search(self, console, prompt_func):
+        """Handle searching notes via CLI."""
         while True:
             self.console.print("""[bold white on bright_magenta]You are in Search: Notes 🔎 listed below are search parameters 👇👇👇 [/]
                                                                                                                             

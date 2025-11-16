@@ -4,6 +4,7 @@ import shutil
 import tempfile
 from pathlib import Path
 from typing import List, Optional
+from dataclasses import asdict
 from ..models import Contact, Note
 
 
@@ -67,7 +68,6 @@ class JSONStorage:
     def _merge(
         self, dataToUpdate: StoragePayload, existing: StoragePayload
     ) -> StoragePayload:
-
         payload = StoragePayload(
             contacts=list(existing.contacts) if existing.contacts is not None else [],
             notes=list(existing.notes) if existing.notes is not None else [],
@@ -90,11 +90,35 @@ class JSONStorage:
 
     def _read_json(self, path: Path) -> StoragePayload:
         with path.open("r", encoding="utf-8") as fp:
-            return json.load(fp)
+            raw_data = json.load(fp)
+
+        contacts = None
+        notes = None
+
+        if "contacts" in raw_data and raw_data["contacts"]:
+            contacts = [
+                Contact(**contact_data) for contact_data in raw_data["contacts"]
+            ]
+
+        if "notes" in raw_data and raw_data["notes"]:
+            notes = [Note(**note_data) for note_data in raw_data["notes"]]
+
+        return StoragePayload(contacts=contacts, notes=notes)
 
     def _write_json(self, path: Path, payload: StoragePayload) -> None:
         self._ensure_parent_dir(path)
-        serialized = json.dumps(payload, indent=2, ensure_ascii=False)
+
+        data_to_write = {}
+
+        if payload.contacts is not None:
+            data_to_write["contacts"] = [
+                asdict(contact) for contact in payload.contacts
+            ]
+
+        if payload.notes is not None:
+            data_to_write["notes"] = [asdict(note) for note in payload.notes]
+
+        serialized = json.dumps(data_to_write, indent=2, ensure_ascii=False)
 
         tmp_fd, tmp_name = tempfile.mkstemp(dir=str(path.parent))
         try:

@@ -39,9 +39,21 @@ class NoteService:
             raise ValueError("Storage data does not match Note model.")
 
     def _save_notes(self, notes: List[Note]) -> None:
-        # ВИПРАВЛЕНО: Перетворюємо об'єкти Note на dicts
+        """Перетворює об'єкти Note на dicts та зберігає у StoragePayload."""
+        # Перетворюємо об'єкти Note назад на словники
+        # print("---!!! Я ВИКОРИСТОВУЮ НОВИЙ ФАЙЛ notes.py !!!---")
         notes_data = [asdict(note) for note in notes]
-        self.storage.save(StoragePayload(notes=notes_data))
+
+        # Завантажуємо поточні контакти, щоб не стерти їх
+        # (Це припускає, що storage.load() швидкий)
+        
+        # --- ОСЬ ТУТ МАЄ БУТИ .get() ---
+        current_contacts_data = self.storage.load().get("contacts", [])
+        print("current", current_contacts_data) 
+        # Зберігаємо ОБИДВА ключі
+        self.storage.save(
+        StoragePayload(contacts=current_contacts_data, notes=notes_data)
+        )
 
     def _find_index(self, notes: List[Note], ident: str) -> Optional[int]:
         needle = ident.strip()
@@ -321,102 +333,125 @@ class NoteService:
 
     # Mariia Ruda - Search notes 📝
 
+    # notes.py
+
     def handle_search(self, console, prompt_func):
         # handle search function
-        # when user passes search command. we show search.home
-
-        console.print(
-            f"""[bold white on bright_magenta]You are in Search: Notes 🔎 listed below are search parameters 👇👇👇 [/]
-                                                                                                                            
-                [bright_green on green]content[/]   [magenta on bright_white]created_at[/]   [bright_yellow on bright_yellow]updated_at[/]     
-                """
-        )
-
-        user=prompt_func("Please enter a name of parameter 👉")
-        
-        match user:
-            case "content":
-                console.print(f"[bright_green on bright_green].              Search in content 🔎            [/]")                                                                                                     
-                search_key = prompt_func("Please enter a keyword  🔑: ")
-                return self.__handle_choice(self.__search(user, search_key), console, prompt_func)
-
-            case "created_at" | "updated_at":
-                console.print(
-                    f"""[magenta on bright_white] You are in Search by date in Notes 🔎 this is what you can type 👇👇👇 [/]
+        while True:  # Використовуємо цикл, а не рекурсію
+            console.print(
+                f"""[bold white on bright_magenta]You are in Search: Notes 🔎 listed below are search parameters 👇👇👇 [/]
                                                                                                                                 
-                            [magenta on bright_white]today[/]   [magenta on bright_white]yesterday[/]   [magenta on bright_white]YYYY-MM-DD[/]     
-                            """
-                )
+                    [bright_green on green]content[/]   [magenta on bright_white]created_at[/]   [bright_yellow on bright_yellow]updated_at[/]     [bold]exit[/]
+                    """
+            )
 
-                search_key = (
-                    self.keyword_to_date(prompt_func("Please enter a date 📅 : "))
-                )
-                return self.__handle_choice(self.__search(user, search_key), console, prompt_func)
+            user = prompt_func("Please enter a name of parameter (or 'exit') 👉")
+            
+            if not user or user.lower() == 'exit':
+                break # Вихід з циклу
 
-            case " ":
-                console.print(
-                    f"[bright_black on bright_black]Nothing seems to match provided key...{user}[/]"
-                )
-                self.__handle_choice((self.__search(user, search_key), console, prompt_func))
+            search_key = None
+            result = []
 
-    def __handle_choice(self,  result, console, prompt_func):
+            match user:
+                case "content":
+                    console.print(f"[bright_green on bright_green].              Search in content 🔎            [/]")                                                                                                     
+                    search_key = prompt_func("Please enter a keyword  🔑: ")
+                    if search_key:
+                        result = self.__search(user, search_key)
+                
+                case "created_at" | "updated_at":
+                    console.print(
+                        f"""[magenta on bright_white] You are in Search by date in Notes 🔎 this is what you can type 👇👇👇 [/]
+                                                                                                                                    
+                                [magenta on bright_white]today[/]   [magenta on bright_white]yesterday[/]   [magenta on bright_white]YYYY-MM-DD[/]     
+                                """
+                    )
+                    # ВИПРАВЛЕНО: передаємо 'console'
+                    date_keyword = prompt_func("Please enter a date 📅 : ")
+                    search_key = self.__keyword_to_date(date_keyword, console)
+                    
+                    if search_key: # __keyword_to_date поверне None при помилці
+                        result = self.__search(user, search_key)
+
+                case _:
+                    console.print(
+                        f"[bright_black on bright_black]Nothing seems to match provided key...{user}[/]"
+                    )
+                    continue # Повертаємось на початок циклу
+
+            # __handle_choice тепер повертає True/False, щоб контролювати цикл
+            if not self.__handle_choice(result, console, prompt_func):
+                break # Якщо __handle_choice повернув False (Вийти з пошуку), виходимо
+
+    def __handle_choice(self, result, console, prompt_func) -> bool:
+        # Повертає True, щоб продовжити пошук, або False, щоб вийти
         if not result:
             console.print(
                 "[bright_black on bright_black]I've found...nothing. unfortunatelly 🥹[/]"
             )
             console.print("""[bright_blue on bright_blue]You can:[/]
-                [bold white on bright_magenta]1[/] - Return to Seacrh 🏠
+                [bold white on bright_magenta]1[/] - Return to Search 🏠
                 [bright_red on bright_red]2[/] - Quit Search 💃🏾""")
             choice = prompt_func(f"Enter a key: ")
+            
             match choice:
                 case "1":
-                    return self.handle_search()
+                    return True  # Продовжити цикл
                 case "2":
-                    return
+                    return False # Зупинити цикл
+            return True # За замовчуванням
         
-                                
         else:
             console.print("[magenta on bright_white] 🥳 I've found: [/]")
             for note in range(len(result)):
                 console.print(f"{note+1}. {result[note].text}")
             console.print("[magenta on bright_white]                                         [/]")
-            ####вибрати нотатку
             
-            note_id = int(prompt_func(f"Select a note by number: "))-1
+            try:
+                note_num_str = prompt_func(f"Select a note by number (or '0' to go back): ")
+                if not note_num_str:
+                     return True # Повернутися до пошуку
+                     
+                note_id = int(note_num_str) - 1
+                
+                if note_id == -1: # Користувач ввів '0'
+                    return True # Повернутися до пошуку
+                    
+                if not (0 <= note_id < len(result)):
+                    console.print("[bold red]Invalid number.[/]")
+                    return True # Повернутися до пошуку
+
+            except ValueError:
+                console.print("[bold red]Invalid input. Please enter a number.[/]")
+                return True # Повернутися до пошуку
+
             console.print(f"""[bright_blue on bright_blue]You can:[/]
                 [bold white on bright_magenta]1[/] - Edit ✍️
-                [bright_red on bright_red]2[/] - Delete 🗑️ """)
+                [bright_red on bright_red]2[/] - Delete 🗑️ 
+                [bright_blue]Any other key[/] - Back to search 🏠""")
 
             action = prompt_func(f"Enter key: ") 
             note_obj = result[note_id]
             
-            # Переконуємося, що note_obj - це об'єкт, а не dict (про всяк випадок)
             if isinstance(note_obj, dict):
                 note_obj = Note(**note_obj)
 
             match action:
                 case "1":
-                    # ВИПРАВЛЕНО: Викликаємо handle_edit, 
-                    # який проведе користувача через процес редагування
-                    # (або викликаємо self.edit(note_obj.id, ...), 
-                    # але handle_edit краще)
-                    
-                    # Потрібно передати console та prompt_func, 
-                    # але ми їх не маємо в __handle_choice.
-                    # Давайте змінимо логіку:
-                    
-                    console.print("[bold yellow]To edit a note, please exit search"
-                                  "and use the command "
-                                  "'edit-note'.[/]")
-                    return # Повертаємось у головне меню
+                    # Це складно реалізувати тут. 
+                    # Простіше сказати користувачу вийти і використати edit-note.
+                    console.print("[bold yellow]To edit a note, please exit search "
+                                  "and use the command 'edit-note'.[/]")
+                    # Або ви можете реалізувати логіку редагування прямо тут,
+                    # викликавши self.edit(note_obj.id, ...)
                 case "2":
-                    # ВИПРАВЛЕНО: Передаємо ID, а не об'єкт
                     if self.delete(note_obj.id):
                          console.print("[bold green]✅ Note deleted![/]")
                     else:
                          console.print("[bold red]Failed to delete note.[/]")
-                    return # Повертаємось у головне меню
-    
+            
+            return True # Завжди повертаємось до пошуку після дії
 
     # to work with keywords for dates? like..fast dial
 
@@ -438,24 +473,39 @@ class NoteService:
                 return None  
              
         
+    
     def __filter(self, user, search_key):
-        payload=self.storage.load()
-        notes = [ Note(**d) for d in payload.get('notes')]
+        notes = self._load_notes()
         
         if user == "content":
-            return [note for note in notes if re.search(search_key, note.text.lower())]
+            # Переконуємося, що search_key - це рядок
+            query_str = str(search_key).lower()
+            return [note for note in notes if re.search(query_str, note.text.lower())]
 
         elif user == "created_at":
-            return [note for note in notes if re.search(self.__keyword_to_date(search_key),note.created_at)]
+            # search_key - це вже об'єкт datetime.date
+            if not isinstance(search_key, date):
+                return [] # Або кидати помилку, якщо дата недійсна
+            return [
+                note
+                for note in notes
+                if datetime.fromisoformat(note.created_at.replace("Z", "+00:00")).date() == search_key
+            ]
             
         elif user == "updated_at":
-            return [note for note in notes if re.search(self.__keyword_to_date(search_key),note.updated_at)]
+            if not isinstance(search_key, date):
+                return []
+            return [
+                note
+                for note in notes
+                if datetime.fromisoformat(note.updated_at.replace("Z", "+00:00")).date() == search_key
+            ]
             
         return []
 
     # SEARCH_loop
 
     def __search(self, parameter: str, query: str):
-        while True:
-            search_results = self.__filter(parameter, query)
-            return search_results
+        # Цикл 'while True:' тут непотрібний
+        search_results = self.__filter(parameter, query)
+        return search_results

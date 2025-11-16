@@ -138,15 +138,15 @@ def run_cli(
     if note_service:
         console.print("[bold cyan]Available commands:[/]")
         console.print(
-            "[bold cyan]Contacts:[/] add-contact, edit-contact, list-contacts, delete-contact"
+            "[bold cyan]Contacts:[/] add-contact, edit-contact, list-contacts, delete-contact, search-contacts"
         )
         console.print(
             "[bold cyan]Notes:[/] add-note, edit-note, list-notes, delete-note, search-notes"
         )
-        console.print("[bold cyan]General:[/] exit")
+        console.print("[bold cyan]General:[/] exit, close, help")
     else:
         console.print(
-            "[bold cyan]Available commands: add-contact, edit-contact, list-contacts, delete-contact, exit[/]"
+            "[bold cyan]Available commands: help, add-contact, edit-contact, list-contacts, delete-contact, exit[/]"
         )
 
     while True:

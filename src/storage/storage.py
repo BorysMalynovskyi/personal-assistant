@@ -65,12 +65,13 @@ class JSONStorage:
         self._write_json(self.path, payload)
 
     def _merge(
-        self, dataToUpdate: StoragePayload, existing: StoragePayload
+        self, dataToUpdate: StoragePayload, existing: dict  # <-- Змінено тип тут
     ) -> StoragePayload:
 
+        
         payload = StoragePayload(
-            contacts=list(existing.contacts) if existing.contacts is not None else [],
-            notes=list(existing.notes) if existing.notes is not None else [],
+            contacts=list(existing.get("contacts", [])) if existing.get("contacts") is not None else [],
+            notes=list(existing.get("notes", [])) if existing.get("notes") is not None else [],
         )
 
         if dataToUpdate.contacts is not None:
@@ -94,7 +95,9 @@ class JSONStorage:
 
     def _write_json(self, path: Path, payload: StoragePayload) -> None:
         self._ensure_parent_dir(path)
-        serialized = json.dumps(payload, indent=2, ensure_ascii=False)
+        
+       
+        serialized = json.dumps(payload.__dict__, indent=2, ensure_ascii=False)
 
         tmp_fd, tmp_name = tempfile.mkstemp(dir=str(path.parent))
         try:

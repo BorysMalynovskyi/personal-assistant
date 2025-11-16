@@ -125,10 +125,17 @@ class ContactService:
             # Це може статися, якщо дані в JSON не відповідають моделі Contact
             raise ValueError("Storage data does not match Contact model.")
 
+    
     def _save_contacts(self, contacts: List[Contact]) -> None:
-        # --- ВИПРАВЛЕНО: Перетворюємо об'єкти Contact на dicts ---
+        # Перетворюємо об'єкти Contact на dicts
         contacts_data = [asdict(contact) for contact in contacts]
-        self.storage.save(StoragePayload(contacts=contacts_data))
+        
+        # Завантажуємо поточний payload, щоб не стерти нотатки
+        payload = self.storage.load()
+        current_notes_data = payload.get("notes", [])
+        
+        # Зберігаємо ОБИДВА ключі
+        self.storage.save(StoragePayload(contacts=contacts_data, notes=current_notes_data))
 
     def _find_index(self, contacts: List[Contact], ident: str) -> Optional[int]:
         needle = ident.strip()
@@ -159,10 +166,12 @@ class ContactService:
         idx = self._find_index(contacts, ident)
         if idx is None:
             raise ValueError(f"Contact '{ident}' not found.")
+        
         entry = contacts[idx]
-        if not isinstance(entry, dict):
-            raise ValueError("Stored contact is corrupted: entry must be a mapping.")
-        return Contact(**entry)
+        
+        # 'entry' ВЖЕ є об'єктом Contact, оскільки _load_contacts() 
+        # повертає List[Contact]. Просто повертаємо його.
+        return entry
 
     def add(
         self,

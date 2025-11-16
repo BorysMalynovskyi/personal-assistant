@@ -1,3 +1,3 @@
-from .storage import JSONStorage
+from .storage import JSONStorage, StoragePayload
 
-__all__ = ["JSONStorage"]
+__all__ = ["JSONStorage", "StoragePayload"]

@@ -1,8 +1,7 @@
 from datetime import datetime
 from typing import Final
+from ..utils import DATE_FORMAT
 import re
-
-from ..utils.utils import DATE_FORMAT
 
 
 class InvalidEmailException(ValueError):

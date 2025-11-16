@@ -2,19 +2,18 @@ import calendar
 from dataclasses import asdict
 from datetime import datetime, date, timedelta
 from typing import Any, Callable, Dict, List, Optional, Union
-
 from rich.console import Console
 from rich.table import Table
-
+from uuid import uuid4
+from ..utils import now, DATE_FORMAT, sort
+from ..storage import JSONStorage, StoragePayload
 from ..models import Contact
-from ..utils import generate_id, now
 from .validation import (
     InvalidBirthdayException,
     InvalidEmailException,
     InvalidPhoneException,
     Validation,
 )
-from ..utils.utils import DATE_FORMAT, sort
 
 
 PromptFn = Callable[..., Optional[str]]
@@ -24,7 +23,7 @@ PromptSequenceFn = Callable[[str], Optional[List[str]]]
 class ContactService:
     EDITABLE_FIELDS = frozenset({"name", "address", "birthday", "phones", "emails"})
 
-    def __init__(self, storage, validator: Optional[Validation] = None):
+    def __init__(self, storage: JSONStorage, validator: Optional[Validation] = None):
         """Keep a minimal reference to storage."""
         self.storage = storage
         self.validator = validator or Validation()
@@ -99,7 +98,7 @@ class ContactService:
 
     def _is_name_unique(
         self,
-        contacts: List[Dict[str, Any]],
+        contacts: List[Contact],
         name: str,
         *,
         skip_index: Optional[int] = None,
@@ -108,29 +107,29 @@ class ContactService:
         for idx, item in enumerate(contacts):
             if skip_index is not None and idx == skip_index:
                 continue
-            existing = item.get("name")
+            existing = item.name
             if isinstance(existing, str) and existing.strip().casefold() == key:
                 return False
         return True
 
-    def _load_contacts(self) -> List[Dict[str, Any]]:
+    def _load_contacts(self) -> List[Contact]:
         payload = self.storage.load()
-        contacts = payload.get("contacts", [])
+        contacts = payload.contacts
         if not isinstance(contacts, list):
             raise ValueError("Storage payload is corrupted.")
         return contacts
 
-    def _save_contacts(self, contacts: List[Dict[str, Any]]) -> None:
-        self.storage.save({"contacts": contacts})
+    def _save_contacts(self, contacts: List[Contact]) -> None:
+        self.storage.save(StoragePayload(contacts=contacts))
 
-    def _find_index(self, contacts: List[Dict[str, Any]], ident: str) -> Optional[int]:
+    def _find_index(self, contacts: List[Contact], ident: str) -> Optional[int]:
         needle = ident.strip()
         _key = needle.casefold()
         for idx, item in enumerate(contacts):
-            raw_id = item.get("id")
+            raw_id = item.id
             if isinstance(raw_id, str) and raw_id.strip() == needle:
                 return idx
-            name = item.get("name", "")
+            name = item.name
             if isinstance(name, str) and name.strip().casefold() == _key:
                 return idx
         return None
@@ -178,7 +177,7 @@ class ContactService:
         normalized_emails = self._normalize_and_validate_emails(emails)
 
         contact = Contact(
-            id=generate_id(""),
+            id=str(uuid4()),
             name=name,
             address=normalized_address,
             phones=normalized_phones,
@@ -186,7 +185,7 @@ class ContactService:
             birthday=normalized_birthday,
         )
 
-        contacts.append(asdict(contact))
+        contacts.append(contact)
         self._save_contacts(contacts)
         return contact
 
@@ -212,43 +211,46 @@ class ContactService:
         console.print("[bold green]Contact created successfully[/]")
         console.print(asdict(contact))
 
+    # TODO: Olesia Baliuha - test please
     def list(
         self,
         sort_field: Optional[str] = None,
         lookup_days: Optional[Union[str, int]] = None,
-    ) -> List[Dict[str, Any]]:
+    ) -> List[Contact]:
         """
         Return a list of all contacts.
         Optionally filter contacts by upcoming birthdays within a given number of days
         and/or sort the results by a specific field.
         """
         contacts = self._load_contacts()
+
+        if isinstance(lookup_days, str):
+            lookup_days = lookup_days.strip()
+
         if not lookup_days:
             return sort(sort_field, contacts)
 
-        if not lookup_days.strip().isdigit():
+        if isinstance(lookup_days, str) and not lookup_days.isdigit():
             raise ValueError("Please enter a valid number of days.")
 
         today = datetime.today()
-        lookup_end_dt = today + timedelta(days=int(lookup_days.strip()))
-        congrats_list = []
+        lookup_end_dt = today + timedelta(days=int(lookup_days))
+        congrats_list: List[Contact] = []
         for contact in contacts:
-            birthday_str = contact["birthday"]
+            birthday_str = contact.birthday
             if not birthday_str:
                 continue
 
             birthday = datetime.strptime(birthday_str, DATE_FORMAT)
             bday_this_year = self.__get_bday_this_year(birthday, today)
             if today <= bday_this_year <= lookup_end_dt:
-                congrats_date = self.__move_date_to_monday(bday_this_year)
-                congrats_list.append(
-                    {**contact, "congrats_date": congrats_date.strftime(DATE_FORMAT)}
-                )
+                contact.congrats_date = self.__move_date_to_monday(bday_this_year)
+                congrats_list.append(contact)
 
         return sort(sort_field, congrats_list)
 
     @staticmethod
-    def __get_bday_this_year(birthday: datetime, today: datetime) -> datetime:
+    def __get_bday_this_year(birthday: datetime, today: datetime) -> datetime | date:
         """
         Return birthday adjusted for this or next year, handling leap years.
         """
@@ -268,7 +270,7 @@ class ContactService:
         return bday_this_year
 
     @staticmethod
-    def __move_date_to_monday(congrats_date: datetime) -> datetime:
+    def __move_date_to_monday(congrats_date: datetime | date) -> datetime | date:
         """If birthday falls on weekend, move it to Monday."""
         if congrats_date.weekday() == 5:
             congrats_date += timedelta(days=2)
@@ -278,7 +280,7 @@ class ContactService:
         return congrats_date
 
     @staticmethod
-    def __pretty_print(console: Console, contacts: List[Dict[str, Any]]) -> None:
+    def __pretty_print(console: Console, contacts: List[Contact]) -> None:
         """Display a formatted table of contacts."""
         if not contacts:
             console.print("[bold red]No contacts to show.[/]")
@@ -292,19 +294,19 @@ class ContactService:
         table.add_column("Phones", style="dim")
         table.add_column("Emails", style="dim")
 
-        should_congratulate = "congrats_date" in contacts[0]
+        should_congratulate = contacts[0].congrats_date != None
         if should_congratulate:
             table.add_column("Congrats Date", justify="center")
 
         for contact in contacts:
             row = [
-                contact.get("name", ""),
-                contact.get("birthday", ""),
-                ", ".join(contact.get("phones", [])),
-                ", ".join(contact.get("emails", [])),
+                contact.name,
+                contact.birthday,
+                ", ".join(contact.phones),
+                ", ".join(contact.emails),
             ]
             if should_congratulate:
-                row.append(contact.get("congrats_date", ""))
+                row.append(contact.congrats_date)
             table.add_row(*row)
 
         console.print(table)
@@ -322,10 +324,9 @@ class ContactService:
         Case-insensitive search across name/address/phones/emails.
         Returns a list of matching Contact objects.
         """
-        # Prepare query: remove extra spaces and convert to lowercase
         query = query.strip().casefold()
         if not query:
-            return []  # Return empty list if query is empty
+            return []
 
         contacts = self._load_contacts()
         found_contacts: List[Contact] = []
@@ -333,44 +334,35 @@ class ContactService:
         for entry in contacts:
             is_match = False
 
-            # 1. Search in name
-            name = entry.get("name", "")
+            name = entry.name
             if isinstance(name, str) and query in name.casefold():
                 is_match = True
 
-            # 2. Search in address (if not found yet)
             if not is_match:
-                address = entry.get("address")
+                address = entry.address
                 if address and isinstance(address, str) and query in address.casefold():
                     is_match = True
 
-            # 3. Search in phones (if not found yet)
             if not is_match:
-                phones = entry.get("phones", [])
+                phones = entry.phones
                 if isinstance(phones, list):
                     for phone in phones:
-                        # For phones, casefold is not needed, only 'in'
                         if isinstance(phone, str) and query in phone:
                             is_match = True
-                            break  # Stop searching in phones, match found
+                            break
 
-            # 4. Search in email (if not found yet)
             if not is_match:
-                emails = entry.get("emails", [])
+                emails = entry.emails
                 if isinstance(emails, list):
                     for email in emails:
                         if isinstance(email, str) and query in email.casefold():
                             is_match = True
-                            break  # Stop searching in email, match found
+                            break
 
-            # If match was found in any field, add Contact object to list
             if is_match:
                 try:
-                    # Convert dict to Contact object
-                    found_contacts.append(Contact(**entry))
+                    found_contacts.append(entry)
                 except Exception:
-                    # Ignore corrupted records that cannot be
-                    # converted to Contact
                     pass
 
         return found_contacts
@@ -389,11 +381,11 @@ class ContactService:
         if idx is None:
             raise ValueError(f"Contact '{ident}' not found.")
 
-        entry = dict(contacts[idx])
+        entry = contacts[idx]
         pending_changes: Dict[str, Any] = {}
 
         normalized_name = self._require_name(contact.name)
-        current_name = entry.get("name")
+        current_name = entry.name
         if current_name is None or not isinstance(current_name, str):
             raise ValueError("Stored contact is corrupted: 'name' is invalid.")
         if current_name != normalized_name:
@@ -405,7 +397,7 @@ class ContactService:
             ("address", self._clean_optional_string(contact.address, "address")),
             ("birthday", self._normalize_and_validate_birthday(contact.birthday)),
         ):
-            current_value = entry.get(field)
+            current_value = getattr(entry, field, "")
             if current_value is not None and not isinstance(current_value, str):
                 raise ValueError(
                     f"Stored contact is corrupted: '{field}' must be a string or None."
@@ -417,7 +409,7 @@ class ContactService:
             ("phones", self._normalize_and_validate_phones(contact.phones)),
             ("emails", self._normalize_and_validate_emails(contact.emails)),
         ):
-            current_value = entry.get(field)
+            current_value = getattr(entry, field, "")
             if current_value is None:
                 current_list: List[str] = []
             elif isinstance(current_value, list):
@@ -437,11 +429,14 @@ class ContactService:
         if not pending_changes:
             raise ValueError("No changes detected.")
 
-        entry.update(pending_changes)
-        entry["updated_at"] = now()
+        # TODO: Valsyl please test
+        for field, value in pending_changes.items():
+            setattr(entry, field, value)
+
+        entry.updated_at = now()
         contacts[idx] = entry
         self._save_contacts(contacts)
-        return Contact(**entry)
+        return entry
 
     def handle_find(self, console: Console, prompt: PromptFn) -> None:
         query = prompt("Enter search query: ", required=True)
@@ -450,9 +445,7 @@ class ContactService:
             return
 
         try:
-            contacts_list_of_objects = self.find(query)  # Returns List[Contact]
-            contact_dicts = [asdict(contact) for contact in contacts_list_of_objects]
-            self.__pretty_print(console, contact_dicts)
+            self.__pretty_print(console, self.find(query))
         except ValueError as e:
             console.print(f"[bold red]Error during search: {e}[/]")
 
@@ -508,7 +501,7 @@ class ContactService:
         filtered = [
             c
             for c in contacts
-            if c["id"] != ident and c["name"].casefold() != ident.casefold()
+            if c.id != ident and c.name.casefold() != ident.casefold()
         ]
         if len(filtered) == len(contacts):
             return False
@@ -517,7 +510,7 @@ class ContactService:
 
     def handle_delete(self, console: Console, prompt: PromptFn) -> None:
         ident = prompt("Name or Id: ", required=True)
-        if self.delete(ident):
+        if self.delete(ident or ""):
             console.print("[bold green]Contact deleted successfully[/]")
         else:
             console.print("[bold red]No such name or id in the address book[/]")

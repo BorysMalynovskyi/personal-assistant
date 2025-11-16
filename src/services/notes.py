@@ -49,7 +49,7 @@ class NoteService:
         
         # --- ОСЬ ТУТ МАЄ БУТИ .get() ---
         current_contacts_data = self.storage.load().get("contacts", [])
-        print("current", current_contacts_data) 
+        
         # Зберігаємо ОБИДВА ключі
         self.storage.save(
         StoragePayload(contacts=current_contacts_data, notes=notes_data)

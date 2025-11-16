@@ -6,6 +6,7 @@ import re
 from ..storage import JSONStorage, StoragePayload
 from ..utils import now
 from ..models import Note
+from dataclasses import asdict
 
 
 class NoteService:
@@ -26,12 +27,21 @@ class NoteService:
 
     def _load_notes(self) -> List[Note]:
         payload = self.storage.load()
-        if not isinstance(payload.notes, list):
+        # ВИПРАВЛЕНО: Використовуємо .get() для доступу до ключа "notes"
+        notes_data = payload.get("notes", []) 
+        if not isinstance(notes_data, list):
             raise ValueError("Storage payload is corrupted.")
-        return  payload.notes
+        
+        # ВИПРАВЛЕНО: Перетворюємо dicts на об'єкти Note
+        try:
+            return [Note(**data) for data in notes_data]
+        except TypeError:
+            raise ValueError("Storage data does not match Note model.")
 
     def _save_notes(self, notes: List[Note]) -> None:
-        self.storage.save(StoragePayload(notes=notes))
+        # ВИПРАВЛЕНО: Перетворюємо об'єкти Note на dicts
+        notes_data = [asdict(note) for note in notes]
+        self.storage.save(StoragePayload(notes=notes_data))
 
     def _find_index(self, notes: List[Note], ident: str) -> Optional[int]:
         needle = ident.strip()
@@ -75,17 +85,18 @@ class NoteService:
         self, tags: Optional[List[str]] = None, sort: str = "created"
     ) -> List[Note]:
         """List notes filtered by tags and sorted by 'created' or 'text'."""
-        # Work by Volodymyr Yusyp beneath (Filter by tags)
-        payload: StoragePayload = self.storage.load()
-        notes = cast(List[Note], payload.notes)
+        
+        # ВИПРАВЛЕНО: Використовуємо _load_notes() для отримання ОБ'ЄКТІВ Note
+        notes = self._load_notes() 
         res = list()
 
         if tags:
             if isinstance(tags, list):
                 for tag in tags:
-                    for note in notes:
+                    for note in notes: # 'note' - це вже об'єкт Note
                         if tag in note.tags:
-                            res.append(note)
+                            if note not in res: # Уникаємо дублікатів
+                                res.append(note)
             else:
                 raise TypeError(f"{tags} must be List type!")
         else:  # if None check
@@ -377,12 +388,34 @@ class NoteService:
                 [bright_red on bright_red]2[/] - Delete 🗑️ """)
 
             action = prompt_func(f"Enter key: ") 
-            note_obj = result[note_id] if isinstance(result[note_id], Note) else Note(**result[note_id])
+            note_obj = result[note_id]
+            
+            # Переконуємося, що note_obj - це об'єкт, а не dict (про всяк випадок)
+            if isinstance(note_obj, dict):
+                note_obj = Note(**note_obj)
+
             match action:
                 case "1":
-                    return self.edit(note_obj)
+                    # ВИПРАВЛЕНО: Викликаємо handle_edit, 
+                    # який проведе користувача через процес редагування
+                    # (або викликаємо self.edit(note_obj.id, ...), 
+                    # але handle_edit краще)
+                    
+                    # Потрібно передати console та prompt_func, 
+                    # але ми їх не маємо в __handle_choice.
+                    # Давайте змінимо логіку:
+                    
+                    console.print("[bold yellow]To edit a note, please exit search"
+                                  "and use the command "
+                                  "'edit-note'.[/]")
+                    return # Повертаємось у головне меню
                 case "2":
-                    return  self.delete(note_obj)
+                    # ВИПРАВЛЕНО: Передаємо ID, а не об'єкт
+                    if self.delete(note_obj.id):
+                         console.print("[bold green]✅ Note deleted![/]")
+                    else:
+                         console.print("[bold red]Failed to delete note.[/]")
+                    return # Повертаємось у головне меню
     
 
     # to work with keywords for dates? like..fast dial

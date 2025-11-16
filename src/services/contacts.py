@@ -114,13 +114,21 @@ class ContactService:
 
     def _load_contacts(self) -> List[Contact]:
         payload = self.storage.load()
-        contacts = payload.contacts
-        if not isinstance(contacts, list):
+        contacts_data = payload.get("contacts", []) # Отримуємо список dicts
+        if not isinstance(contacts_data, list):
             raise ValueError("Storage payload is corrupted.")
-        return contacts
+        
+        # --- ВИПРАВЛЕНО: Перетворюємо dicts на об'єкти Contact ---
+        try:
+            return [Contact(**data) for data in contacts_data]
+        except TypeError:
+            # Це може статися, якщо дані в JSON не відповідають моделі Contact
+            raise ValueError("Storage data does not match Contact model.")
 
     def _save_contacts(self, contacts: List[Contact]) -> None:
-        self.storage.save(StoragePayload(contacts=contacts))
+        # --- ВИПРАВЛЕНО: Перетворюємо об'єкти Contact на dicts ---
+        contacts_data = [asdict(contact) for contact in contacts]
+        self.storage.save(StoragePayload(contacts=contacts_data))
 
     def _find_index(self, contacts: List[Contact], ident: str) -> Optional[int]:
         needle = ident.strip()
@@ -294,7 +302,12 @@ class ContactService:
         table.add_column("Phones", style="dim")
         table.add_column("Emails", style="dim")
 
-        should_congratulate = contacts[0].congrats_date != None
+        # --- ВИПРАВЛЕНО ТУТ ---
+        # Безпечно перевіряємо, чи існує атрибут, перш ніж його читати
+        should_congratulate = (
+            hasattr(contacts[0], 'congrats_date') and 
+            contacts[0].congrats_date is not None
+        )
         if should_congratulate:
             table.add_column("Congrats Date", justify="center")
 
@@ -306,7 +319,8 @@ class ContactService:
                 ", ".join(contact.emails),
             ]
             if should_congratulate:
-                row.append(contact.congrats_date)
+                # Використовуємо getattr для безпечного доступу
+                row.append(getattr(contact, 'congrats_date', 'N/A'))
             table.add_row(*row)
 
         console.print(table)
@@ -328,22 +342,25 @@ class ContactService:
         if not query:
             return []
 
-        contacts = self._load_contacts()
+        contacts = self._load_contacts()  # Це поверне List[Contact]
         found_contacts: List[Contact] = []
 
-        for entry in contacts:
+        for entry in contacts:  # 'entry' - це об'єкт Contact
             is_match = False
 
+            # ВИПРАВЛЕНО: Використовуємо 'entry.name' (атрибут об'єкта)
             name = entry.name
             if isinstance(name, str) and query in name.casefold():
                 is_match = True
 
             if not is_match:
+                # ВИПРАВЛЕНО: Використовуємо 'entry.address'
                 address = entry.address
                 if address and isinstance(address, str) and query in address.casefold():
                     is_match = True
 
             if not is_match:
+                # ВИПРАВЛЕНО: Використовуємо 'entry.phones'
                 phones = entry.phones
                 if isinstance(phones, list):
                     for phone in phones:
@@ -352,6 +369,7 @@ class ContactService:
                             break
 
             if not is_match:
+                # ВИПРАВЛЕНО: Використовуємо 'entry.emails'
                 emails = entry.emails
                 if isinstance(emails, list):
                     for email in emails:
@@ -360,10 +378,9 @@ class ContactService:
                             break
 
             if is_match:
-                try:
-                    found_contacts.append(entry)
-                except Exception:
-                    pass
+                # 'entry' - це вже об'єкт Contact,
+                # тому нам не потрібно його перетворювати
+                found_contacts.append(entry)
 
         return found_contacts
 

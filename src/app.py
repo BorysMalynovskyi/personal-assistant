@@ -80,7 +80,6 @@ def show_help(console: Console):
     table.add_row("list-contacts", "Show all contacts or show upcoming birthdays")
     table.add_row("delete-contact", "Delete a contact ")
     table.add_row("search-contacts", "Enter search query")
-    table.add_row("notes", "Legacy command (deprecated)")
     table.add_row("", "")
     table.add_row("add-note", "Add a new note ")
     table.add_row("edit-note", "Edit a note ")
@@ -113,7 +112,6 @@ def run_cli(
         "search-contacts",
         "delete",
         "delete-contact",
-        "notes",
         "add-note",
         "note-add",
         "edit-note",
@@ -189,7 +187,6 @@ def run_cli(
                 note_service.handle_search(console, prompt_with_session)
             elif cmd == "search-contacts":
                 contact_service.handle_find(console, prompt_with_session)
-                note_service.handle_search(console, prompt_seq_with_session)
             elif cmd == "help":
                 show_help(console)
 

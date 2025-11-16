@@ -5,7 +5,7 @@ from typing import Any, Callable, Dict, List, Optional, Union
 from rich.console import Console
 from rich.table import Table
 from uuid import uuid4
-from ..utils import now, DATE_FORMAT, sort
+from ..utils import now, DATE_FORMAT, sort as sort_items
 from ..storage import JSONStorage, StoragePayload
 from ..models import Contact
 from .validation import (
@@ -228,7 +228,7 @@ class ContactService:
             lookup_days = lookup_days.strip()
 
         if not lookup_days:
-            return sort(sort_field, contacts)
+            return sort_items(sort_field, contacts)
 
         if isinstance(lookup_days, str) and not lookup_days.isdigit():
             raise ValueError("Please enter a valid number of days.")
@@ -247,7 +247,7 @@ class ContactService:
                 contact.congrats_date = self.__move_date_to_monday(bday_this_year)
                 congrats_list.append(contact)
 
-        return sort(sort_field, congrats_list)
+        return sort_items(sort_field, congrats_list)
 
     @staticmethod
     def __get_bday_this_year(birthday: datetime, today: datetime) -> datetime | date:
@@ -294,7 +294,7 @@ class ContactService:
         table.add_column("Phones", style="dim")
         table.add_column("Emails", style="dim")
 
-        should_congratulate = contacts[0].congrats_date != None
+        should_congratulate = contacts[0].congrats_date is not None
         if should_congratulate:
             table.add_column("Congrats Date", justify="center")
 

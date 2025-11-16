@@ -318,7 +318,8 @@ class ContactService:
                 ", ".join(contact.emails),
             ]
             if should_congratulate:
-                row.append(contact.congrats_date)
+                congrats_date_str = contact.congrats_date.strftime(DATE_FORMAT) if contact.congrats_date else ""
+                row.append(congrats_date_str)
             table.add_row(*row)
 
         console.print(table)

@@ -2,7 +2,7 @@
 
 import re
 from typing import List, Optional
-from dataclasses import asdict
+
 from datetime import datetime, timedelta, date
 from rich.console import Console
 from ..storage import StoragePayload
@@ -72,7 +72,7 @@ class NoteService:
                 raise TypeError(f"{tags} must be List type!")
 
         notes = self._load_notes()
-        notes.append(asdict(note))
+        notes.append(note)
         self._save_notes(notes)
         return note
 
@@ -138,7 +138,7 @@ class NoteService:
         entry.updated_at = now()
         notes[idx] = entry
         self._save_notes(notes)
-        return Note(**entry)
+        return entry
 
     def delete(self, ident: str) -> bool:
         """Delete a note by id. Returns True if deleted."""

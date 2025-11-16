@@ -80,7 +80,6 @@ def show_help(console: Console):
     table.add_row("list-contacts", "Show all contacts or show upcoming birthdays")
     table.add_row("delete-contact", "Delete a contact ")
     table.add_row("search-contacts", "Enter search query")
-    table.add_row("notes", "Legacy command (deprecated)")
     table.add_row("", "")
     table.add_row("add-note", "Add a new note ")
     table.add_row("edit-note", "Edit a note ")
@@ -113,7 +112,6 @@ def run_cli(
         "search-contacts",
         "delete",
         "delete-contact",
-        "notes",
         "add-note",
         "note-add",
         "edit-note",
@@ -140,15 +138,15 @@ def run_cli(
     if note_service:
         console.print("[bold cyan]Available commands:[/]")
         console.print(
-            "[bold cyan]Contacts:[/] add-contact, edit-contact, list-contacts, delete-contact"
+            "[bold cyan]Contacts:[/] add-contact, edit-contact, list-contacts, delete-contact, search-contacts"
         )
         console.print(
             "[bold cyan]Notes:[/] add-note, edit-note, list-notes, delete-note, search-notes"
         )
-        console.print("[bold cyan]General:[/] exit")
+        console.print("[bold cyan]General:[/] exit, close, help")
     else:
         console.print(
-            "[bold cyan]Available commands: add-contact, edit-contact, list-contacts, delete-contact, exit[/]"
+            "[bold cyan]Available commands: help, add-contact, edit-contact, list-contacts, delete-contact, exit[/]"
         )
 
     while True:

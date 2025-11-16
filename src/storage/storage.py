@@ -34,23 +34,16 @@ class JSONStorage:
             raise FileNotFoundError(f"Storage file not found: {self.path}")
         self.backup_path = self.path.with_suffix(self.path.suffix + ".bak")
 
-    def load(self) -> StoragePayload:
+    def load(self) -> dict: # <-- Змінено тип повернення
         """
         Load JSON data from the main storage file.
-
-        Raises
-        ------
-        FileNotFoundError
-            If the storage file disappeared after initialization.
-        ValueError
-            If the JSON payload cannot be parsed or does not satisfy
-            the schema.
+        ...
         """
         if not self.path.exists():
             raise FileNotFoundError(f"Storage file not found: {self.path}")
 
         payload = self._read_json(self.path)
-        if payload is None:
+        if payload is None: # _read_json може повернути None, якщо json.load() не впорався
             raise ValueError(f"Corrupted storage data at {self.path}")
         return payload
 
@@ -66,11 +59,13 @@ class JSONStorage:
         self._write_json(self.path, payload)
 
     def _merge(
-        self, dataToUpdate: StoragePayload, existing: StoragePayload
+        self, dataToUpdate: StoragePayload, existing: dict  # <-- Змінено тип тут
     ) -> StoragePayload:
+
+        
         payload = StoragePayload(
-            contacts=list(existing.contacts) if existing.contacts is not None else [],
-            notes=list(existing.notes) if existing.notes is not None else [],
+            contacts=list(existing.get("contacts", [])) if existing.get("contacts") is not None else [],
+            notes=list(existing.get("notes", [])) if existing.get("notes") is not None else [],
         )
 
         if dataToUpdate.contacts is not None:
@@ -88,37 +83,19 @@ class JSONStorage:
     def _ensure_parent_dir(self, path: Path) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
 
-    def _read_json(self, path: Path) -> StoragePayload:
+    def _read_json(self, path: Path) -> dict: # <-- Змінено тип повернення
         with path.open("r", encoding="utf-8") as fp:
             raw_data = json.load(fp)
-
-        contacts = None
-        notes = None
-
-        if "contacts" in raw_data and raw_data["contacts"]:
-            contacts = [
-                Contact(**contact_data) for contact_data in raw_data["contacts"]
-            ]
-
-        if "notes" in raw_data and raw_data["notes"]:
-            notes = [Note(**note_data) for note_data in raw_data["notes"]]
-
-        return StoragePayload(contacts=contacts, notes=notes)
+        
+        # Просто повертаємо 'raw_data' (словник), 
+        # або порожній словник, якщо файл порожній
+        return raw_data if raw_data else {}
 
     def _write_json(self, path: Path, payload: StoragePayload) -> None:
         self._ensure_parent_dir(path)
-
-        data_to_write = {}
-
-        if payload.contacts is not None:
-            data_to_write["contacts"] = [
-                asdict(contact) for contact in payload.contacts
-            ]
-
-        if payload.notes is not None:
-            data_to_write["notes"] = [asdict(note) for note in payload.notes]
-
-        serialized = json.dumps(data_to_write, indent=2, ensure_ascii=False)
+        
+       
+        serialized = json.dumps(payload.__dict__, indent=2, ensure_ascii=False)
 
         tmp_fd, tmp_name = tempfile.mkstemp(dir=str(path.parent))
         try:

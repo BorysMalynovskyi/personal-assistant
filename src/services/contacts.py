@@ -307,9 +307,12 @@ class ContactService:
             title="Your Contacts", show_lines=True, header_style="bold magenta"
         )
         table.add_column("Name", style="bold cyan")
+        table.add_column("Address", style="dim")
         table.add_column("Birthday", justify="center")
         table.add_column("Phones", style="dim")
         table.add_column("Emails", style="dim")
+        table.add_column("Created At", justify="center", style="dim")
+        table.add_column("Updated At", justify="center", style="dim")
 
         # --- ВИПРАВЛЕНО ТУТ ---
         # Безпечно перевіряємо, чи існує атрибут, перш ніж його читати
@@ -321,24 +324,58 @@ class ContactService:
             table.add_column("Congrats Date", justify="center")
 
         for contact in contacts:
+            created_date = ""
+            updated_date = ""
+            
+            if contact.created_at:
+                try:
+                    # Перетворюємо ISO datetime на читабельний формат
+                    dt = datetime.fromisoformat(contact.created_at.replace("Z", "+00:00"))
+                    created_date = dt.strftime('%Y-%m-%d %H:%M')
+                except (ValueError, AttributeError):
+                    created_date = contact.created_at
+                    
+            if contact.updated_at:
+                try:
+                    dt = datetime.fromisoformat(contact.updated_at.replace("Z", "+00:00"))
+                    updated_date = dt.strftime('%Y-%m-%d %H:%M')
+                except (ValueError, AttributeError):
+                    updated_date = contact.updated_at
+            
             row = [
-                contact.name,
-                contact.birthday,
-                ", ".join(contact.phones),
-                ", ".join(contact.emails),
+                contact.name or "",
+                contact.address or "",
+                contact.birthday or "",
+                ", ".join(contact.phones) if contact.phones else "",
+                ", ".join(contact.emails) if contact.emails else "",
+                created_date,
+                updated_date,
             ]
             if should_congratulate:
-                # Використовуємо getattr для безпечного доступу
-                row.append(getattr(contact, 'congrats_date', 'N/A'))
+                congrats_date = getattr(contact, 'congrats_date', None)
+                if congrats_date:
+                    if hasattr(congrats_date, 'strftime'):
+                        row.append(congrats_date.strftime('%Y-%m-%d'))
+                    else:
+                        row.append(str(congrats_date))
+                else:
+                    row.append('N/A')
             table.add_row(*row)
 
         console.print(table)
 
     def handle_list(self, console: Console, prompt: PromptFn) -> None:
+        '''
+        Handle user interaction for listing contacts with optional filters.
+        '''
         lookup_days = prompt(
             "Number of days to lookup upcoming birthdays (leave blank to list all): "
         )
+        
+        # Show available sorting options
+        console.print("[bold cyan]Available sort fields:[/] name, address, birthday, created_at, updated_at")
         sort_field = prompt("Field to sort output (optional): ")
+        
         contacts = self.list(sort_field, lookup_days)
         self.__pretty_print(console, contacts)
 

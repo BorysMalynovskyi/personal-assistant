@@ -114,27 +114,22 @@ class ContactService:
 
     def _load_contacts(self) -> List[Contact]:
         payload = self.storage.load()
-        contacts_data = payload.get("contacts", []) # Отримуємо список dicts
+        contacts_data = payload.get("contacts", [])
         if not isinstance(contacts_data, list):
             raise ValueError("Storage payload is corrupted.")
-        
-        # --- ВИПРАВЛЕНО: Перетворюємо dicts на об'єкти Contact ---
+
         try:
             return [Contact(**data) for data in contacts_data]
         except TypeError:
-            # Це може статися, якщо дані в JSON не відповідають моделі Contact
             raise ValueError("Storage data does not match Contact model.")
 
     
     def _save_contacts(self, contacts: List[Contact]) -> None:
-        # Перетворюємо об'єкти Contact на dicts
         contacts_data = [asdict(contact) for contact in contacts]
-        
-        # Завантажуємо поточний payload, щоб не стерти нотатки
+
         payload = self.storage.load()
         current_notes_data = payload.get("notes", [])
-        
-        # Зберігаємо ОБИДВА ключі
+
         self.storage.save(StoragePayload(contacts=contacts_data, notes=current_notes_data))
 
     def _find_index(self, contacts: List[Contact], ident: str) -> Optional[int]:
@@ -168,9 +163,7 @@ class ContactService:
             raise ValueError(f"Contact '{ident}' not found.")
         
         entry = contacts[idx]
-        
-        # 'entry' ВЖЕ є об'єктом Contact, оскільки _load_contacts() 
-        # повертає List[Contact]. Просто повертаємо його.
+
         return entry
 
     def add(
@@ -212,6 +205,12 @@ class ContactService:
         prompt: PromptFn,
         prompt_sequence: PromptSequenceFn,
     ) -> None:
+        """Interactively prompt the user for contact fields and create a contact.
+        Parameters
+        - console: Rich `Console` used to print feedback to the user.
+        - prompt: callable used to request a single string value from the user.
+        - prompt_sequence: callable used to request a list of values (comma-separated).
+        """
         name = prompt("Name: ", required=True)
         address = prompt("Address (optional): ")
         birthday = prompt("Birthday YYYY-MM-DD (optional): ")
@@ -228,7 +227,6 @@ class ContactService:
         console.print("[bold green]Contact created successfully[/]")
         console.print(asdict(contact))
 
-    # TODO: Olesia Baliuha - test please
     def list(
         self,
         sort_field: Optional[str] = None,
@@ -314,8 +312,6 @@ class ContactService:
         table.add_column("Created At", justify="center", style="dim")
         table.add_column("Updated At", justify="center", style="dim")
 
-        # --- ВИПРАВЛЕНО ТУТ ---
-        # Безпечно перевіряємо, чи існує атрибут, перш ніж його читати
         should_congratulate = (
             hasattr(contacts[0], 'congrats_date') and 
             contacts[0].congrats_date is not None
@@ -329,7 +325,6 @@ class ContactService:
             
             if contact.created_at:
                 try:
-                    # Перетворюємо ISO datetime на читабельний формат
                     dt = datetime.fromisoformat(contact.created_at.replace("Z", "+00:00"))
                     created_date = dt.strftime('%Y-%m-%d %H:%M')
                 except (ValueError, AttributeError):
@@ -365,9 +360,9 @@ class ContactService:
         console.print(table)
 
     def handle_list(self, console: Console, prompt: PromptFn) -> None:
-        '''
+        """
         Handle user interaction for listing contacts with optional filters.
-        '''
+        """
         lookup_days = prompt(
             "Number of days to lookup upcoming birthdays (leave blank to list all): "
         )
@@ -388,25 +383,21 @@ class ContactService:
         if not query:
             return []
 
-        contacts = self._load_contacts()  # Це поверне List[Contact]
+        contacts = self._load_contacts()
         found_contacts: List[Contact] = []
 
-        for entry in contacts:  # 'entry' - це об'єкт Contact
+        for entry in contacts:
             is_match = False
-
-            # ВИПРАВЛЕНО: Використовуємо 'entry.name' (атрибут об'єкта)
             name = entry.name
             if isinstance(name, str) and query in name.casefold():
                 is_match = True
 
             if not is_match:
-                # ВИПРАВЛЕНО: Використовуємо 'entry.address'
                 address = entry.address
                 if address and isinstance(address, str) and query in address.casefold():
                     is_match = True
 
             if not is_match:
-                # ВИПРАВЛЕНО: Використовуємо 'entry.phones'
                 phones = entry.phones
                 if isinstance(phones, list):
                     for phone in phones:
@@ -415,7 +406,6 @@ class ContactService:
                             break
 
             if not is_match:
-                # ВИПРАВЛЕНО: Використовуємо 'entry.emails'
                 emails = entry.emails
                 if isinstance(emails, list):
                     for email in emails:
@@ -424,8 +414,6 @@ class ContactService:
                             break
 
             if is_match:
-                # 'entry' - це вже об'єкт Contact,
-                # тому нам не потрібно його перетворювати
                 found_contacts.append(entry)
 
         return found_contacts
@@ -492,7 +480,6 @@ class ContactService:
         if not pending_changes:
             raise ValueError("No changes detected.")
 
-        # TODO: Valsyl please test
         for field, value in pending_changes.items():
             setattr(entry, field, value)
 
@@ -502,6 +489,10 @@ class ContactService:
         return entry
 
     def handle_find(self, console: Console, prompt: PromptFn) -> None:
+        """Prompt for a search query and display matching contacts.
+        Reads a non-empty search query from the user and prints matching
+        contacts. Validation errors during search are shown to the user.
+        """
         query = prompt("Enter search query: ", required=True)
         if not query:
             console.print("[bold red]Search query cannot be empty.[/]")
@@ -518,6 +509,11 @@ class ContactService:
         prompt: PromptFn,
         prompt_sequence: PromptSequenceFn,
     ) -> None:
+        """Interactively collect updated fields and apply them to a contact.
+        Prompts for an identifier (id or unique name), then asks the user for
+        fields to change. If changes are provided, calls :meth:`edit` and
+        displays the updated contact.
+        """
         ident = prompt("Identifier (id or unique name): ", required=True) or ""
         contact = self.get(ident)
         has_updates = False
@@ -572,6 +568,10 @@ class ContactService:
         return True
 
     def handle_delete(self, console: Console, prompt: PromptFn) -> None:
+        """Prompt for an identifier and delete the corresponding contact.
+        Reads a contact id or name and attempts to delete it. Prints a
+        success or failure message depending on whether a contact was removed.
+        """
         ident = prompt("Name or Id: ", required=True)
         if self.delete(ident or ""):
             console.print("[bold green]Contact deleted successfully[/]")

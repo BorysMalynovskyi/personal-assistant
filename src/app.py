@@ -143,7 +143,7 @@ def run_cli(
         console.print(
             "[bold cyan]Notes:[/] add-note, edit-note, list-notes, delete-note, search-notes"
         )
-        console.print("[bold cyan]General:[/] exit, close, help")
+        console.print("[bold cyan]General:[/] exit/close, help")
     else:
         console.print(
             "[bold cyan]Available commands: help, add-contact, edit-contact, list-contacts, delete-contact, exit[/]"

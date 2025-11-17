@@ -45,7 +45,7 @@ class Validation:
 
         if not re.match(self.EMAIL_PATTERN, email):
             raise InvalidEmailException(
-                "🚨 Nothing matches email pattern 'example@mail.domain'...unfortunatelly💔🥹"
+                "🚨 Nothing matches email pattern 'example@mail.domain'...unfortunatelly💔"
             )
         else:
             return True
@@ -55,11 +55,11 @@ class Validation:
         birthday = birthday.strip()
 
         if not birthday:
-            raise InvalidBirthdayException("🫥 Birthday cannot be empty.")
+            raise InvalidBirthdayException("Birthday cannot be empty.")
 
         if not re.match(self.BIRTHDAY_PATTERN, birthday):
             raise InvalidBirthdayException(
-                "🫠 Expected birthday format YYYY-MM-DD (e.g. 1990-01-31)."
+                "Expected birthday format YYYY-MM-DD (e.g. 1990-01-31)."
             )
 
         try:

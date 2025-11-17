@@ -27,12 +27,14 @@ class NoteService:
 
     def _load_notes(self) -> List[Note]:
         payload = self.storage.load()
-        if not isinstance(payload.notes, list):
+        notes = [ Note(**d) for d in payload.notes]
+        if not isinstance(notes, list[Note]):
             raise ValueError("Storage payload is corrupted.")
-        return  payload.notes
+        return  notes
 
     def _save_notes(self, notes: List[Note]) -> None:
-        self.storage.save(StoragePayload(notes=notes))
+        notes_dict = [note.__dict__ for note in notes]
+        self.storage.save(StoragePayload(notes=notes_dict))
 
     def _find_index(self, notes: List[Note], ident: str) -> Optional[int]:
         needle = ident.strip()
@@ -326,73 +328,79 @@ class NoteService:
     # - - - on each end of logic - user can return to the start page
     # - if none returned - user is offered to :
     # - - continue with search (homepage) or quit search and return to external CLI
-    
-    
-#Handler: post_search_action_edit
+
+    # SEARCH_loop =) passes 2 parameters from handle_search() down to filter, and back up to _handle_choice
+                          
+   #Handler: post_search_action_edit
     def __handle_edit_for_note(self, note_obj:Note, console, prompt_func, prompt_sequence_func):
-        console.print(f"[blue on blue]      Edit note:     [/]")
-        console.print(f"[blue on blue] Text: [/]{note_obj.text}")
-        tags_to_show=", ".join(note_obj.tags) if note_obj.tags else "None"
-        console.print(f"[blue on blue] 🔖 Tags: [/]{tags_to_show}")
-        
-        new_text = prompt_func("New text (press Enter to keep current)☔️: ")
-        
-        if prompt_sequence_func is None:
-            new_tags_input = prompt_func("🔖 New tags (comma-separated, press Enter to keep current): ").strip()
-        else:
-            new_tags_input = prompt_sequence_func("🔖 New tags (comma-separated, press Enter to keep current): ").strip()
-        
-        fields = {}
-        if new_text:
-            fields["text"] = new_text
-        if new_tags_input:
-            tags_list = [tag.strip() for tag in new_tags_input.split(",") if tag.strip()]
-            fields["tags"] = tags_list
-        
-        if fields:
-            console.print("[bright_blue on bright_blue] Updated ✅ [/]")
-        else:    
-            console.print("[yellow on yellow] No changes made.[/]")
+            has_changes=False
+            console.print(f"[blue on blue]      Edit note:     [/]")
+            console.print(f"[blue on blue] Text: [/]{note_obj.text}")
             
-        self.__handle_choice(False, console, prompt_func)
-        
-        #updated_note = self.edit(note_obj.id, **fields)
-        # HOW TO SAVE IN STORAGE BACK&?# currently .edit of class is not working..
-        #
-        #console.print(f"[bright_blue on bright_blue] Text:[/] {updated_note.text}")
-        #if updated_note.tags:
-        #    console.print(f"[blue on blue] 🔖 Tags:[/] {', '.join(updated_note.tags)}")
+            tags_to_show=", ".join(note_obj.tags) if note_obj.tags else "None"
+            console.print(f"[blue on blue] 🔖 Tags: [/]{tags_to_show}")
             
-   #Handler: post_search_action_delete       
+            new_text = prompt_func("New text (press Enter to keep current)☔️: ")
+            
+            if prompt_sequence_func is None:
+                new_tags=prompt_func("🔖 New tags (comma-separated, press Enter to keep current): ")
+            else:
+                new_tags = prompt_sequence_func("🔖 New tags (comma-separated, press Enter to keep current): ")
+            
+            if new_text:
+                note_obj.text=new_text
+                has_changes = True
+            if new_tags:
+                note_obj.tags=[tag.strip() for tag in new_tags.split(",") if tag.strip()]
+                has_changes= True  
+            
+            if has_changes:
+            
+                notes= self.storage.load().notes
+                idx=self._find_index(notes, note_obj.id)
+                if idx is not None:
+                    note_obj.updated_at = now() 
+                    notes[idx]=note_obj                       
+                    self._save_notes(notes)
+                
+                console.print("[bright_blue on bright_blue] Updated ✅ [/]")  
+                
+            self.__handle_choice(1, console, prompt_func)
+            
+                
+ #Handler: post_search_action_delete       
     def __handle_delete_for_note(self, note_obj:Note, console, prompt_func):
-        payload=self.storage.load()
-        notes = [ Note(**d) for d in payload.get('notes')]
+        
+        def delete_post_search(note_id: str):
+            notes= self.storage.load().notes
+            idx=self._find_index(notes, note_obj.id)
+            if idx is not None:
+                notes.pop(idx)
+                self._save_notes(notes)
+                return 1
+                    
+            
         console.print(f"""[white on red]      Preview before deletion     [/]
-                      
+                        
         {note_obj.text}
         {note_obj.tags}
-                         
-    [white on red]      Delete it?    [/] 1 - yes👍, 2 - no👎
-                         """)
+                            
+        [white on red]      Delete it?    [/] 1 - yes👍, 2 - no👎
+                            """)
         confirm=prompt_func("Your answer ? ").strip()
         if confirm not in ['1', '2']:
             console.print("[bright_yellow on bright_yellow] Bad key, try again [/]")
-            return confirm
+            confirm=prompt_func("Your answer ? ").strip() #self.__handle_delete_for_note()
         if confirm =='1':
-            
-            #if self._find_index(notes, note_obj.id): 
-            #    notes.pop(note_obj.id)
-            #    if self._save_notes(notes): #currently uses _save_notes, whih..is not working 
-            #        console.print('[bright_green on bright_green] Done 🥳 [/') 
-            
-            return self.__handle_choice(False, console, prompt_func) 
-                   
+            console.print('[bright_green on bright_green] Done 🥳 [/' if delete_post_search(note_obj.id) else '[red on red] Not found ❌ [/]')   
+            return self.__handle_choice(1, console, prompt_func) 
+                    
         if confirm == '2':
-            return self.handle_search(console, prompt_func) 
+            return self.handle_search(console, prompt_func)   
+   
+     
         
-  #MAIN Search Handler - prompts, etc
     def handle_search(self, console, prompt_func):
-        
         #homescreen with search types
         console.print(
             f"""[bold white on bright_magenta]You are in Search: Notes 🔎 listed below are search parameters 👇👇👇 [/]
@@ -407,7 +415,7 @@ class NoteService:
             console.print(f"[red on red]Nothing seems to match provided key...{user}[/]")
             self.handle_search(console, prompt_func)
             
-        if user in "content":
+        if user == "content":
             
             console.print(f"[bright_green on bright_green].              Search in content 🔎            [/]") 
                                                                                                                 
@@ -428,68 +436,92 @@ class NoteService:
             search_key = self.__keyword_to_date(prompt_func("Please enter a date 📅 : ")) #user enters search_keyword
             return self.__handle_choice(self.__search(user, search_key), console, prompt_func)
              #user/search_key passed to Search loop. results returned by __search are handled by __handle_choice
-            
-            
-            
+    
+             
+    def __filter(self, user, search_key):
+        payload=self.storage.load()
+        notes=payload.notes
+                
+        if user == "content":
+            return [note for note in notes if re.search(search_key, note.text.lower())]
+
+        elif user == "created_at":
+            return [note for note in notes if datetime.strptime(note.created_at, "%Y-%m-%dT%H:%M:%S").date()==search_key ]
+                
+        elif user == "updated_at":
+            return [note for note in notes if datetime.strptime(note.updated_at, "%Y-%m-%dT%H:%M:%S").date()==search_key]
+                    
+        return 
+             
     def __handle_choice(self,  result, console, prompt_func): #handler for post-search, receives result of _search() as parameter
-        if not result:
-            console.print(
-                "[bright_black on bright_black]I've found...nothing. unfortunatelly 🥹[/]" #user choses what to do next
-            )
-            console.print("""[bright_blue on bright_blue]You can:[/] 
+            if not result:
+                console.print(
+                    "[bright_black on bright_black]I've found...nothing. unfortunatelly 🥹[/]" #user choses what to do next
+                )
+                console.print("""[bright_blue on bright_blue]You can:[/] 
+                    [bold white on bright_magenta]1[/] - Return to Seacrh 🏠
+                    [bright_red on bright_red]2[/] - Quit Search 💃🏾""")
+                
+                choice = prompt_func(f"Enter a key: ") #enters choice
+                    
+                match choice:
+                    case "1":
+                        self.handle_search(console, prompt_func) #start over from homescreen
+                    case "2":
+                        return # quits search completely
+            if result == 1:
+                console.print("""[bright_blue on bright_blue]You can:[/] 
                 [bold white on bright_magenta]1[/] - Return to Seacrh 🏠
                 [bright_red on bright_red]2[/] - Quit Search 💃🏾""")
-            
-            choice = prompt_func(f"Enter a key: ") #enters choice
                 
-            match choice:
-                case "1":
-                    self.handle_search(console, prompt_func) #start over from homescreen
-                case "2":
-                    return # quits search completely
-            
-        else:
-            table = Table(title="[magenta on bright_white] 🥳 I've found: [/]")
-            table.add_column("№", justify="right", style="cyan", no_wrap=True)
-            table.add_column("Text", style="white", max_width=40)  # обрізає довгі тексти красиво
-            table.add_column("Created At", style="magenta")
-            table.add_column("Updated At", style="bright_yellow")
-        
-            for note in range(len(result)):
-                 table.add_row(
-                                str(note+1),
-                                result[note].text,
-                                str(result[note].created_at)[:10], 
-                                str(result[note].updated_at)[:10]
-                            )
-            console.print(table) # table with results is printed
-            console.print("[magenta on bright_white]                                         [/]")
-            
-            
-            note_id = int(prompt_func(f"Select a note by number: "))-1 #note_id stores a number to note in a table (1st column)
-            if note_id<0 or note_id>len(result):
-                console.print(f"[bright_red on bright_red] Invalid number. Enter 1-{len(result)}[/]")
-                self.handle_search(console, prompt_func)
-            
-            
-            else:
-                console.print(f"""[bright_blue on bright_blue]You can:[/]
-                    [bold white on bright_magenta]1[/] - Edit ✍️
-                    [bright_red on bright_red]2[/] - Delete 🗑️ """)
-            
-                action = prompt_func(f"Enter key: ")  # stores a key to post-search action upon selected result if
-                note_obj = result[note_id] if isinstance(result[note_id], Note) else Note(**result[note_id]) # list[Note]
-                
-                match action:
+                choice = prompt_func(f"Enter a key: ") #enters choice
                     
+                match choice:
                     case "1":
-                        return self.__handle_edit_for_note(note_obj, console, prompt_func, None) #edit selected option
+                        self.handle_search(console, prompt_func) #start over from homescreen
                     case "2":
-                        return  self.__handle_delete_for_note(note_obj, console, prompt_func) #delete selected option
-                       
-           
-    
-    #this function normalizes search_key IF search:by_date, used only in date-logic-branches
+                        return # quits search completely
+                    
+            else:
+                table = Table(title="[magenta on bright_white] 🥳 I've found: [/]")
+                table.add_column("№", justify="right", style="cyan", no_wrap=True)
+                table.add_column("Text", style="white", max_width=40)  # обрізає довгі тексти красиво
+                table.add_column("Created At", style="magenta")
+                table.add_column("Updated At", style="bright_yellow")
+            
+                for note in range(len(result)):
+                    table.add_row(
+                                    str(note+1),
+                                    result[note].text,
+                                    str(result[note].created_at)[:10], 
+                                    str(result[note].updated_at)[:10]
+                                )
+                console.print(table) # table with results is printed
+                console.print("[magenta on bright_white]                                         [/]")
+                
+                
+                note_id = int(prompt_func(f"Select a note by number: "))-1 #note_id stores a number to note in a table (1st column)
+                if note_id<0 or note_id>len(result):
+                    console.print(f"[bright_red on bright_red] Invalid number. Enter 1-{len(result)}[/]")
+                    self.handle_search(console, prompt_func)
+                
+                
+                else:
+                    console.print(f"""[bright_blue on bright_blue]You can:[/]
+                        [bold white on bright_magenta]1[/] - Edit ✍️
+                        [bright_red on bright_red]2[/] - Delete 🗑️ """)
+                
+                    action = prompt_func(f"Enter key: ")  # stores a key to post-search action upon selected result if
+                    note_obj = result[note_id] if isinstance(result[note_id], Note) else Note(**result[note_id]) # list[Note]
+                    
+                    match action:
+                        
+                        case "1":
+                            return self.__handle_edit_for_note(note_obj, console, prompt_func, None) #edit selected option
+                        case "2":
+                            return  self.__handle_delete_for_note(note_obj, console, prompt_func) #delete selected option      
+
+ #this function normalizes search_key IF search:by_date, used only in date-logic-branches
     def __keyword_to_date(self, keyword):
         keyword = keyword.lower().strip()  
         today = datetime.today().date()
@@ -500,27 +532,14 @@ class NoteService:
             return today - timedelta(days=1)
         else:
             return datetime.strptime(keyword, "%Y-%m-%d").date()
-            
-             
-    #function is called inside _search() to controls logic of sorting search, returns list that goes up to _search() > _handle_choice
-    def __filter(self, user, search_key):
-        payload=self.storage.load()
-        notes = [ Note(**d) for d in payload.get('notes')]
-        
-        if user == "content":
-            return [note for note in notes if re.search(search_key, note.text.lower())]
-
-        elif user == "created_at":
-            return [note for note in notes if datetime.strptime(note.created_at, "%Y-%m-%dT%H:%M:%S").date()==search_key ]
-            
-        elif user == "updated_at":
-            return [note for note in notes if datetime.strptime(note.updated_at, "%Y-%m-%dT%H:%M:%S").date()==search_key]
-            
-        return 
-
-    # SEARCH_loop =) passes 2 parameters from handle_search() down to filter, and back up to _handle_choice
-
-    def __search(self, parameter: str, query: str): 
+           
+   
+    def __search(self, parameter: str, query: str):    
         while True:
             search_results = self.__filter(parameter, query)
-            return search_results
+            return search_results 
+        
+   
+    
+   
+

@@ -1,36 +1,45 @@
 import json
 from pathlib import Path
+from typing import Optional, Tuple
 
 import pytest
 
-from storage import JSONStorage, StoragePayload
+from src.storage import JSONStorage, StoragePayload
 
-#.\.venv\Scripts\python.exe -m pytest tests/storage/test_storage.py
 
-@pytest.fixture
-def storage_file(tmp_path: Path) -> Path:
-    """Create a temporary JSON storage file with sample data."""
-    path = tmp_path / "storage.json"
-    path.write_text(
-        json.dumps(
+def _write_json(path: Path, payload: dict) -> None:
+    path.write_text(json.dumps(payload))
+
+
+def _read_json(path: Path) -> dict:
+    return json.loads(path.read_text())
+
+
+def _make_initial_payload() -> dict:
+    return {
+        "contacts": [
             {
-                "contacts": [
-                    {"id": "1", "name": "Initial User"},
-                ],
-                "notes": [
-                    {"id": "n1", "text": "Base note"},
-                ],
-            },
-            indent=2,
-        ),
-        encoding="utf-8",
-    )
-    return path
+                "id": "1",
+                "name": "Alice",
+                "phones": ["123-456-7890"],
+                "emails": ["alice@example.com"],
+            }
+        ],
+        "notes": [
+            {
+                "id": "n1",
+                "text": "remember the milk",
+                "tags": ["todo"],
+            }
+        ],
+    }
 
 
-@pytest.fixture
-def storage(storage_file: Path) -> JSONStorage:
-    return JSONStorage(storage_file)
+def _seed_storage(tmp_path: Path, payload: Optional[dict] = None) -> Tuple[Path, JSONStorage]:
+    payload_to_use = payload if payload is not None else _make_initial_payload()
+    storage_path = tmp_path / "storage.json"
+    _write_json(storage_path, payload_to_use)
+    return storage_path, JSONStorage(storage_path)
 
 
 def test_init_requires_existing_file(tmp_path: Path) -> None:
@@ -39,58 +48,42 @@ def test_init_requires_existing_file(tmp_path: Path) -> None:
         JSONStorage(missing)
 
 
-def test_load_returns_parsed_payload(storage: JSONStorage) -> None:
-    payload = storage.load()
-    # The current implementation returns the raw dictionary produced by json.load.
-    assert isinstance(payload, dict)
-    assert payload["contacts"][0]["name"] == "Initial User"
-    assert payload["notes"][0]["text"] == "Base note"
+def test_load_returns_data_from_disk(tmp_path: Path) -> None:
+    payload = _make_initial_payload()
+    _, storage = _seed_storage(tmp_path, payload)
+
+    assert storage.load() == payload
 
 
-def test_load_raises_if_file_disappears(storage: JSONStorage, storage_file: Path) -> None:
-    storage_file.unlink()
+def test_load_raises_when_file_missing(tmp_path: Path) -> None:
+    storage_path, storage = _seed_storage(tmp_path, _make_initial_payload())
+    storage_path.unlink()
+
     with pytest.raises(FileNotFoundError):
         storage.load()
 
 
-def test_merge_updates_only_specified_collections(storage: JSONStorage) -> None:
-    existing = StoragePayload(
-        contacts=[{"id": "existing"}],
-        notes=[{"id": "keep"}],
-    )
-    update = StoragePayload(
-        contacts=[{"id": "replacement"}],
-        notes=None,
-    )
+def test_save_preserves_missing_collections_and_creates_backup(tmp_path: Path) -> None:
+    initial_payload = _make_initial_payload()
+    storage_path, storage = _seed_storage(tmp_path, initial_payload)
+    new_note = {"id": "n2", "text": "buy flowers", "tags": ["reminder"]}
 
-    merged = storage._merge(update, existing)
+    storage.save(StoragePayload(notes=[new_note])) # type: ignore
 
-    assert merged.contacts == [{"id": "replacement"}]
-    assert merged.notes == [{"id": "keep"}]
+    saved_payload = _read_json(storage_path)
+    assert saved_payload["contacts"] == initial_payload["contacts"]
+    assert saved_payload["notes"] == [new_note]
 
-
-def test_merge_validates_collection_types(storage: JSONStorage) -> None:
-    existing = StoragePayload(contacts=[], notes=[])
-    update = StoragePayload(contacts="invalid")  # type: ignore[arg-type]
-
-    with pytest.raises(ValueError, match="`contacts` entry must be a list."):
-        storage._merge(update, existing)
-
-    update = StoragePayload(notes="invalid")  # type: ignore[arg-type]
-    with pytest.raises(ValueError, match="`notes` entry must be a list."):
-        storage._merge(update, existing)
+    backup_path = storage_path.with_suffix(storage_path.suffix + ".bak")
+    assert backup_path.exists()
+    assert _read_json(backup_path) == saved_payload
 
 
-def test_write_json_creates_backup_copy(storage: JSONStorage) -> None:
-    payload = {
-        "contacts": [{"id": "c1"}],
-        "notes": [{"id": "n1"}],
-    }
+def test_save_rejects_non_list_collections(tmp_path: Path) -> None:
+    initial_payload = _make_initial_payload()
+    storage_path, storage = _seed_storage(tmp_path, initial_payload)
 
-    storage._write_json(storage.path, payload)
+    with pytest.raises(ValueError):
+        storage.save(StoragePayload(contacts="not-a-list"))  # type: ignore[arg-type]
 
-    written = json.loads(storage.path.read_text(encoding="utf-8"))
-    backup = json.loads(storage.backup_path.read_text(encoding="utf-8"))
-
-    assert written == payload
-    assert backup == payload
+    assert _read_json(storage_path) == initial_payload

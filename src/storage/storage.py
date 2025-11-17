@@ -45,13 +45,17 @@ class JSONStorage:
             If the JSON payload cannot be parsed or does not satisfy
             the schema.
         """
+        raw = self._read_json(self.path)
+        
         if not self.path.exists():
             raise FileNotFoundError(f"Storage file not found: {self.path}")
-
-        payload = self._read_json(self.path)
-        if payload is None:
+        raw = self._read_json(self.path)
+        if raw  is None:
             raise ValueError(f"Corrupted storage data at {self.path}")
-        return payload
+        
+        contacts = [Contact(**c) for c in raw.get("contacts", [])]
+        notes = [Note(**n) for n in raw.get("notes",[])]
+        return StoragePayload(contacts=contacts, notes=notes)
 
     def save(self, data: StoragePayload) -> None:
         """
@@ -91,10 +95,16 @@ class JSONStorage:
     def _read_json(self, path: Path) -> StoragePayload:
         with path.open("r", encoding="utf-8") as fp:
             return json.load(fp)
+            
+            
 
     def _write_json(self, path: Path, payload: StoragePayload) -> None:
         self._ensure_parent_dir(path)
-        serialized = json.dumps(payload, indent=2, ensure_ascii=False)
+        serializable_payload={
+            "contacts": [contact.__dict__ for contact in payload.contacts] if payload.contacts else [],
+            "notes": payload.notes
+        }
+        serialized = json.dumps(serializable_payload, indent=2, ensure_ascii=False)
 
         tmp_fd, tmp_name = tempfile.mkstemp(dir=str(path.parent))
         try:

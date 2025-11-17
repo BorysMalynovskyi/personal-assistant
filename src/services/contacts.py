@@ -489,7 +489,11 @@ class ContactService:
         return entry
 
     def handle_find(self, console: Console, prompt: PromptFn) -> None:
-        query = prompt("Enter search query, \n(type some entry in Names,Address,Phones,Emails): ", required=True)
+        """Prompt for a search query and display matching contacts.
+        Reads a non-empty search query from the user and prints matching
+        contacts. Validation errors during search are shown to the user.
+        """
+        query = prompt("Enter search query: ", required=True)
         if not query:
             console.print("[bold red]Search query cannot be empty.[/]")
             return

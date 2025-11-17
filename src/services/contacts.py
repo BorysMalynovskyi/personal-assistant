@@ -502,7 +502,7 @@ class ContactService:
         return entry
 
     def handle_find(self, console: Console, prompt: PromptFn) -> None:
-        query = prompt("Enter search query: ", required=True)
+        query = prompt("Enter search query, \n(type some entry in Names,Address,Phones,Emails): ", required=True)
         if not query:
             console.print("[bold red]Search query cannot be empty.[/]")
             return

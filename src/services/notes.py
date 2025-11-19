@@ -26,8 +26,7 @@ class NoteService:
             return iso_datetime  # Return original if parsing fails
 
     def _load_notes(self) -> List[Note]:
-        payload = self.storage.load()
-        notes = [ Note(**d) for d in payload.notes]
+        notes = self.storage.load().notes
         if not isinstance(notes, list[Note]):
             raise ValueError("Storage payload is corrupted.")
         return  notes
@@ -460,19 +459,20 @@ class NoteService:
                 )
                 console.print("""[bright_blue on bright_blue]You can:[/] 
                     [bold white on bright_magenta]1[/] - Return to Seacrh 🏠
-                    [bright_red on bright_red]2[/] - Quit Search 💃🏾""")
+                    [bright_yellow on bright_yellow]2[/] - Quit Search 💃🏾""")
                 
                 choice = prompt_func(f"Enter a key: ") #enters choice
                     
                 match choice:
                     case "1":
                         self.handle_search(console, prompt_func) #start over from homescreen
-                    case "2":
+                    case "Q" | "q":
+                        console.print(f'[bright_yellow on bright_yellow]       Bye Bye     😘 [/]')
                         return # quits search completely
-            if result == 1:
+            if result == '1':
                 console.print("""[bright_blue on bright_blue]You can:[/] 
                 [bold white on bright_magenta]1[/] - Return to Seacrh 🏠
-                [bright_red on bright_red]2[/] - Quit Search 💃🏾""")
+                [bright_red on bright_red]Q[/] - Quit Search 💃🏾""")
                 
                 choice = prompt_func(f"Enter a key: ") #enters choice
                     
@@ -481,7 +481,8 @@ class NoteService:
                         self.handle_search(console, prompt_func) #start over from homescreen
                     case "2":
                         return # quits search completely
-                    
+                    case "3":
+                        console.print(f'[bright_yellow on bright_yellow]       Bye Bye     😘 [/]')
             else:
                 table = Table(title="[magenta on bright_white] 🥳 I've found: [/]")
                 table.add_column("№", justify="right", style="cyan", no_wrap=True)
@@ -498,9 +499,12 @@ class NoteService:
                                 )
                 console.print(table) # table with results is printed
                 console.print("[magenta on bright_white]                                         [/]")
+                console.print("[bright_yellow on bright_yellow]Q[/] - Quit Search 💃🏾")
                 
-                
-                note_id = int(prompt_func(f"Select a note by number: "))-1 #note_id stores a number to note in a table (1st column)
+                note_id = int(prompt_func(f"Select a note by number: "))-1 
+                if note_id=='Q':
+                    console.print(f'[bright_yellow on bright_yellow]       Bye Bye     😘 [/]')
+                    return#note_id stores a number to note in a table (1st column)
                 if note_id<0 or note_id>len(result):
                     console.print(f"[bright_red on bright_red] Invalid number. Enter 1-{len(result)}[/]")
                     self.handle_search(console, prompt_func)
@@ -509,7 +513,8 @@ class NoteService:
                 else:
                     console.print(f"""[bright_blue on bright_blue]You can:[/]
                         [bold white on bright_magenta]1[/] - Edit ✍️
-                        [bright_red on bright_red]2[/] - Delete 🗑️ """)
+                        [bright_red on bright_red]2[/] - Delete 🗑️ 
+                        [bright_yellow on bright_yellow]Q[/] - Quit Search 💃🏾""")
                 
                     action = prompt_func(f"Enter key: ")  # stores a key to post-search action upon selected result if
                     note_obj = result[note_id] if isinstance(result[note_id], Note) else Note(**result[note_id]) # list[Note]
@@ -520,6 +525,8 @@ class NoteService:
                             return self.__handle_edit_for_note(note_obj, console, prompt_func, None) #edit selected option
                         case "2":
                             return  self.__handle_delete_for_note(note_obj, console, prompt_func) #delete selected option      
+                        case "Q":
+                            console.print(f'[bright_yellow on bright_yellow]       Bye Bye     😘 [/]')
 
  #this function normalizes search_key IF search:by_date, used only in date-logic-branches
     def __keyword_to_date(self, keyword):

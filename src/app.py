@@ -75,18 +75,17 @@ def show_help(console: Console):
     table.add_column("Command", style="cyan", width=20)
     table.add_column("Description", style="green", overflow="fold")
 
-    table.add_row("add-contact", "Add a new contact \\[name] \\[phone]")
-    table.add_row("edit-contact", "Change a contact's phone \\[name] \\[old] \\[new]")
-    table.add_row("list-contacts", "Show all contacts")
-    table.add_row("delete-contact", "Delete a contact \\[name]")
-    table.add_row("search-contact", "Enter search query: \\[query]")
-    table.add_row("notes", "Legacy command (deprecated)")
+    table.add_row("add-contact", "Add a new contact")
+    table.add_row("edit-contact", "Change a contact's details")
+    table.add_row("list-contacts", "Show all contacts or show upcoming birthdays")
+    table.add_row("delete-contact", "Delete a contact ")
+    table.add_row("search-contacts", "Enter search query")
     table.add_row("", "")
-    table.add_row("add-note", "Add a new note \\[text]")
-    table.add_row("edit-note", "Edit a note \\[id] \\[new text]")
+    table.add_row("add-note", "Add a new note ")
+    table.add_row("edit-note", "Edit a note ")
     table.add_row("list-notes", "Show all notes")
-    table.add_row("delete-note", "Delete a note \\[id]")
-    table.add_row("search-note", "Enter search query: \\[query]")
+    table.add_row("delete-note", "Delete a note")
+    table.add_row("search-notes", "Enter search query")
     table.add_row("", "")
     table.add_row("help", "Show this help table")
     table.add_row("close / exit", "Exit the program")
@@ -110,10 +109,9 @@ def run_cli(
         "edit-contact",
         "list",
         "list-contacts",
-        "search-contact",
+        "search-contacts",
         "delete",
         "delete-contact",
-        "notes",
         "add-note",
         "note-add",
         "edit-note",
@@ -123,7 +121,6 @@ def run_cli(
         "delete-note",
         "note-delete",
         "search-notes",
-        "search-note",
         "close",
         "exit",
         "help",
@@ -141,15 +138,15 @@ def run_cli(
     if note_service:
         console.print("[bold cyan]Available commands:[/]")
         console.print(
-            "[bold cyan]Contacts:[/] add-contact, edit-contact, list-contacts, delete-contact"
+            "[bold cyan]Contacts:[/] add-contact, edit-contact, list-contacts, delete-contact, search-contacts"
         )
         console.print(
             "[bold cyan]Notes:[/] add-note, edit-note, list-notes, delete-note, search-notes"
         )
-        console.print("[bold cyan]General:[/] exit")
+        console.print("[bold cyan]General:[/] exit/close, help")
     else:
         console.print(
-            "[bold cyan]Available commands: add-contact, edit-contact, list-contacts, delete-contact, exit[/]"
+            "[bold cyan]Available commands: help, add-contact, edit-contact, list-contacts, delete-contact, exit[/]"
         )
 
     while True:
@@ -186,9 +183,9 @@ def run_cli(
                 note_service.handle_list(console, prompt_seq_with_session)
             elif note_service and cmd in ["delete-note", "note-delete"]:
                 note_service.handle_delete(console, prompt_with_session)
-            elif note_service and cmd in ["search-notes", "note-search"]:
+            elif note_service and cmd == "search-notes":
                 note_service.handle_search(console, prompt_with_session)
-            elif cmd == "search-contact":
+            elif cmd == "search-contacts":
                 contact_service.handle_find(console, prompt_with_session)
             elif cmd == "help":
                 show_help(console)

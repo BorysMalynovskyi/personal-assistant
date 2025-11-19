@@ -12,6 +12,10 @@ def generate_id() -> str:
 
 
 def now() -> str:
+    """Return current UTC time formatted as an ISO 8601 string.
+    The returned value is timezone-aware and uses UTC to ensure consistent
+    timestamps across environments.
+    """
     return datetime.now(timezone.utc).isoformat()
 
 T = TypeVar("T")

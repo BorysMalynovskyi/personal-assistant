@@ -4,9 +4,14 @@
       "id": "8f3c1d9e-5b12-4ca1-9e65-bf4a7e233ab1",
       "name": "Oleksandr Shevchenko",
       "address": "22 Khreshchatyk St, Kyiv",
-      "phones": ["+380671234567"],
-      "emails": ["oleksandr.shevchenko@example.com"],
+      "phones": [
+        "+380671234567"
+      ],
+      "emails": [
+        "oleksandr.shevchenko@example.com"
+      ],
       "birthday": "1989-04-12",
+      "congrats_date": null,
       "created_at": "2025-02-01T09:21:33",
       "updated_at": "2025-02-01T09:21:33"
     },
@@ -14,9 +19,14 @@
       "id": "dd91fa2e-77a3-42d6-af88-01b2b2327c23",
       "name": "Maria Koval",
       "address": "15 Freedom Ave, Lviv",
-      "phones": ["+380931112233"],
-      "emails": ["maria.koval@example.com"],
+      "phones": [
+        "+380931112233"
+      ],
+      "emails": [
+        "maria.koval@example.com"
+      ],
       "birthday": "1993-11-03",
+      "congrats_date": null,
       "created_at": "2025-02-01T10:04:11",
       "updated_at": "2025-02-01T10:04:11"
     },
@@ -24,9 +34,14 @@
       "id": "1b8ddcd0-c78f-485e-9e71-2ce00cda847f",
       "name": "Ivan Petrenko",
       "address": "10 Pushkinska St, Kharkiv",
-      "phones": ["+380501234890"],
-      "emails": ["ivan.petrenko@example.com"],
+      "phones": [
+        "+380501234890"
+      ],
+      "emails": [
+        "ivan.petrenko@example.com"
+      ],
       "birthday": "1985-07-18",
+      "congrats_date": null,
       "created_at": "2025-02-01T10:30:44",
       "updated_at": "2025-02-01T10:30:44"
     },
@@ -34,9 +49,14 @@
       "id": "6a227836-a9cf-45ea-aa9f-8a5028a09f1d",
       "name": "Natalia Melnyk",
       "address": "5 Deribasivska St, Odesa",
-      "phones": ["+380671112244"],
-      "emails": ["natalia.melnyk@example.com"],
+      "phones": [
+        "+380671112244"
+      ],
+      "emails": [
+        "natalia.melnyk@example.com"
+      ],
       "birthday": "1990-01-22",
+      "congrats_date": null,
       "created_at": "2025-02-01T10:45:20",
       "updated_at": "2025-02-01T10:45:20"
     },
@@ -44,9 +64,14 @@
       "id": "0dcfbaba-3ccd-4f3a-b25e-af881f1725e1",
       "name": "Andriy Boyko",
       "address": "31 Nauky Ave, Kyiv",
-      "phones": ["+380932223355"],
-      "emails": ["andriy.boyko@example.com"],
+      "phones": [
+        "+380932223355"
+      ],
+      "emails": [
+        "andriy.boyko@example.com"
+      ],
       "birthday": "1992-09-05",
+      "congrats_date": null,
       "created_at": "2025-02-01T11:02:56",
       "updated_at": "2025-02-01T11:02:56"
     },
@@ -54,9 +79,14 @@
       "id": "ed6253cf-8c0d-4df2-a10a-cb5ed219208a",
       "name": "Olena Sydorenko",
       "address": "8 Teatralna St, Dnipro",
-      "phones": ["+380502226677"],
-      "emails": ["olena.sydorenko@example.com"],
+      "phones": [
+        "+380502226677"
+      ],
+      "emails": [
+        "olena.sydorenko@example.com"
+      ],
       "birthday": "1988-02-27",
+      "congrats_date": null,
       "created_at": "2025-02-01T11:30:01",
       "updated_at": "2025-02-01T11:30:01"
     },
@@ -64,9 +94,14 @@
       "id": "17481dab-4d3a-4af9-a094-180545b14a70",
       "name": "Taras Hnatyuk",
       "address": "44 Soborna St, Vinnytsia",
-      "phones": ["+380673334455"],
-      "emails": ["taras.hnatyuk@example.com"],
+      "phones": [
+        "+380673334455"
+      ],
+      "emails": [
+        "taras.hnatyuk@example.com"
+      ],
       "birthday": "1995-05-30",
+      "congrats_date": null,
       "created_at": "2025-02-01T12:15:44",
       "updated_at": "2025-02-01T12:15:44"
     },
@@ -74,9 +109,14 @@
       "id": "58d7f6e9-d12a-4d97-a3f9-2dfaed6f1100",
       "name": "Yuliia Bondarenko",
       "address": "120 Central St, Zaporizhzhia",
-      "phones": ["+380681119900"],
-      "emails": ["yuliia.bondarenko@example.com"],
+      "phones": [
+        "+380681119900"
+      ],
+      "emails": [
+        "yuliia.bondarenko@example.com"
+      ],
       "birthday": "1991-12-10",
+      "congrats_date": null,
       "created_at": "2025-02-01T12:33:08",
       "updated_at": "2025-02-01T12:33:08"
     },
@@ -84,9 +124,14 @@
       "id": "bdfcd2d9-79db-4f49-9cc0-34d802c1a320",
       "name": "Dmytro Horbach",
       "address": "7 Lakeside St, Poltava",
-      "phones": ["+380663340077"],
-      "emails": ["dmytro.horbach@example.com"],
+      "phones": [
+        "+380663340077"
+      ],
+      "emails": [
+        "dmytro.horbach@example.com"
+      ],
       "birthday": "1987-03-14",
+      "congrats_date": null,
       "created_at": "2025-02-01T13:01:27",
       "updated_at": "2025-02-01T13:01:27"
     },
@@ -94,9 +139,14 @@
       "id": "c1084698-1415-4c64-bf11-360fdb4ae9e3",
       "name": "Liliia Pavlenko",
       "address": "50 Forest Ave, Chernihiv",
-      "phones": ["+380972255511"],
-      "emails": ["liliia.pavlenko@example.com"],
+      "phones": [
+        "+380972255511"
+      ],
+      "emails": [
+        "liliia.pavlenko@example.com"
+      ],
       "birthday": "1996-08-19",
+      "congrats_date": null,
       "created_at": "2025-02-01T13:22:11",
       "updated_at": "2025-02-01T13:22:11"
     }
@@ -104,73 +154,90 @@
   "notes": [
     {
       "id": "a2f8fb53-9acd-4f05-a62b-55cf13e0a641",
-      "text": "Buy groceries: milk, eggs, coffee.",
-      "tags": ["personal", "shopping"],
+      "text": "Buy groceries: milk, eggs, coffee, cheese!",
+      "tags": [
+        "personal",
+        "shopping"
+      ],
       "created_at": "2025-02-02T08:12:01",
-      "updated_at": "2025-02-02T08:12:01"
+      "updated_at": "2025-11-17T19:36:47.651722+00:00"
     },
     {
       "id": "3f471d3c-6521-4f2d-94bc-e0dc3bdf687a",
       "text": "Schedule a dentist appointment.",
-      "tags": ["health"],
+      "tags": [
+        "health"
+      ],
       "created_at": "2025-02-02T08:45:16",
       "updated_at": "2025-02-02T08:45:16"
     },
     {
       "id": "1c8c5dc4-ff3d-4b1a-8fe9-a73640ef5d77",
       "text": "Project meeting notes: finalize architecture design and confirm API endpoints.",
-      "tags": ["work", "meeting"],
+      "tags": [
+        "work",
+        "meeting"
+      ],
       "created_at": "2025-02-02T09:10:58",
       "updated_at": "2025-02-02T09:10:58"
     },
     {
       "id": "bef01248-4cdc-452f-9ff2-7d1ea53d9c78",
       "text": "Remember to call mom on Sunday.",
-      "tags": ["personal", "reminder"],
+      "tags": [
+        "personal",
+        "reminder"
+      ],
       "created_at": "2025-02-02T09:33:51",
       "updated_at": "2025-02-02T09:33:51"
     },
     {
       "id": "a174e0cb-3bb0-41f4-9677-624916407180",
       "text": "Ideas for blog: Python dataclasses and best practices.",
-      "tags": ["writing", "ideas"],
+      "tags": [
+        "writing",
+        "ideas"
+      ],
       "created_at": "2025-02-02T10:00:12",
       "updated_at": "2025-02-02T10:00:12"
     },
     {
       "id": "f10b53fd-eee8-4a24-aa15-de6e5a2eecb8",
       "text": "Vacation plan: check flights to Tokyo for April.",
-      "tags": ["travel"],
+      "tags": [
+        "travel"
+      ],
       "created_at": "2025-02-02T10:25:37",
       "updated_at": "2025-02-02T10:25:37"
     },
     {
       "id": "72e8bf93-818f-4ba7-a5df-67e96d949ea8",
       "text": "Meeting with HR next Wednesday at 3 PM.",
-      "tags": ["work", "schedule"],
+      "tags": [
+        "work",
+        "schedule"
+      ],
       "created_at": "2025-02-02T10:41:20",
       "updated_at": "2025-02-02T10:41:20"
     },
     {
       "id": "5ae17151-0e18-4c0b-9ca2-ccc8c9eafd44",
       "text": "Gift ideas for Liliia: books, perfume, or a scarf.",
-      "tags": ["gifts"],
+      "tags": [
+        "gifts"
+      ],
       "created_at": "2025-02-02T11:05:01",
       "updated_at": "2025-02-02T11:05:01"
     },
     {
       "id": "8695cd1d-c0e0-4f2b-b4f7-ac68a43fb168",
       "text": "Research: read documentation on FastAPI background tasks.",
-      "tags": ["work", "research"],
+      "tags": [
+        "work",
+        "research"
+      ],
       "created_at": "2025-02-02T11:40:15",
       "updated_at": "2025-02-02T11:40:15"
-    },
-    {
-      "id": "e38a11bd-a928-4b4c-924d-5683a7646258",
-      "text": "Remember to water the plants every three days.",
-      "tags": ["home"],
-      "created_at": "2025-02-02T12:00:30",
-      "updated_at": "2025-02-02T12:00:30"
     }
   ]
 }

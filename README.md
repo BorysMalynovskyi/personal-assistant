@@ -7,23 +7,25 @@ Personal Assistant is a terminal-based application that helps you organize your 
 ## 🚀 Features
 
 ### Contact Management
-- **Add contacts** with multiple phone numbers, email addresses, and birthday
-- **Edit contacts** including name, address, phones, emails, and birthday
-- **List contacts** with formatted table output and search/filter capabilities
-- **Delete contacts** with confirmation prompts
-- **Birthday tracking** with upcoming birthday notifications
-- **Phone and email validation** ensuring data integrity
+- **Add contacts**: Create contacts with support for multiple phone numbers, email addresses, and an optional birthday. Inputs are validated for common phone and email formats.
+- **Edit contacts**: Update any contact field (name, address, phones, emails, birthday) through interactive prompts that enforce validation.
+- **List contacts**: Display contacts in a readable, formatted table. Listing supports search and simple filtering to narrow results.
+- **Delete contacts**: Remove contacts with a confirmation prompt; the storage backend keeps a backup copy to reduce accidental data loss.
+- **Search contacts**: Search across names, phone numbers, emails and addresses to quickly find entries.
+- **Birthday tracking**: Store birthdays and surface upcoming birthdays when listing contacts.
+- **Phone and email validation**: Built-in checks ensure phone numbers and email addresses follow expected formats.
 
 ### Note Management
-- **Create notes** with text content and tags for organization
-- **Edit notes** to update content and tags
-- **List notes** with filtering by tags
-- **Delete notes**
-- **Tag-based organization** for easy categorization
+- **Create notes**: Add free-text notes with optional comma-separated tags for organization.
+- **Edit notes**: Modify note content and tags via interactive prompts.
+- **List notes**: View notes in a concise list; filter by tag(s) to focus on related notes.
+- **Delete notes**: Remove notes with a confirmation step; data backups help recover from mistakes.
+- **Search notes**: Full-text search within note content to find relevant notes quickly.
+- **Tag-based organization**: Use tags to categorize notes and filter the note list.
 
 ### User Interface
-- **Interactive CLI** with command autocomplete
-- **Validation prompts** for required fields
+- **Interactive CLI**: Built with `prompt-toolkit` for autocomplete, command suggestions, and a pleasant REPL-like experience.
+- **Validation prompts**: Required fields are validated and helpful error messages are shown to guide correct input.
 
 ## 📦 Installation
 
@@ -76,12 +78,14 @@ python src/app.py
 - `edit-contact` or `edit` - Edit an existing contact
 - `list-contacts` or `list` - Display all contacts
 - `delete-contact` or `delete` - Remove a contact
+- `search-contacts` - Searches contacts
 
 #### Note Commands
 - `add-note` or `note-add` - Create a new note
 - `edit-note` or `note-edit` - Modify an existing note
 - `list-notes` or `note-list` - Show all notes
 - `delete-note` or `note-delete` - Delete a note
+- `search-notes` - Searches notes
 
 #### General Commands
 - `help` - Display help information
@@ -132,18 +136,20 @@ personal-assistant/
 │   ├── storage/          # Data persistence
 │   │   ├── storage.py    # JSON storage implementation
 │   │   └── __init__.py
-│   ├── utils/           # Helper utilities
-│   ├── app.py           # Main application logic
-│   ├── settings_dev.py  # Development settings
+│   ├── utils/            # Helper utilities
+│   ├── app.py            # Main application logic
+│   ├── settings_dev.py   # Development settings
 │   ├── __init__.py
-│   └── __main__.py      # Entry point
-├── tests/               # Test suite
-│   ├── test_contacts_service.py
-│   ├── test_notes_service.py
-│   ├── test_storage.py
-│   └── test_validation_service.py
-├── pyproject.toml       # Project configuration
-├── requirements.txt     # Production dependencies
+│   └── __main__.py       # Entry point
+├── tests/                # Test suite
+│   ├── services/
+│   │   ├── test_contacts.py
+│   │   ├── test_notes.py
+│   │   └── test_validation.py
+│   └── storage/
+│       └── test_storage.py
+├── pyproject.toml        # Project configuration
+├── requirements.txt      # Production dependencies
 ├── .gitignore
 └── README.md
 ```
@@ -151,42 +157,6 @@ personal-assistant/
 ### Dependencies
 - **prompt-toolkit** (>=3.0) - Interactive CLI with autocomplete
 - **rich** (>=13) - Beautiful terminal formatting and tables
-
-### Running Tests
-
-Example on how to run:
-
-```bash
-# Run specific test file
-py -m unittest -v tests.test_storage
-
-```
-
-### Writing Tests
-
-Tests are located in the `tests/` directory. Each service has corresponding test files:
-
-**Example test structure:**
-```python
-import unittest
-from services.contacts import ContactService
-
-class ContactServiceTests(unittest.TestCase):
-    def setUp(self):
-        self.storage = MemoryStorage()
-        self.service = ContactService(self.storage)
-    
-    def test_add_contact(self):
-        contact = self.service.add(name="Test User")
-        self.assertEqual(contact.name, "Test User")
-```
-
-**Best practices for writing tests:**
-- Use `MemoryStorage` for testing instead of actual file I/O
-- Mock time-dependent functions using `unittest.mock.patch`
-- Test both valid and invalid inputs
-- Test edge cases and boundary conditions
-- Keep tests isolated and independent
 
 ## 📚 License
 

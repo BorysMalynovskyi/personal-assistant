@@ -113,14 +113,20 @@ class ContactService:
         return True
 
     def _load_contacts(self) -> List[Contact]:
-        payload = self.storage.load()
-        contacts = payload.contacts
-        if not isinstance(contacts, list):
+        contacts_data = self.storage.load().contacts
+        #contacts_data = payload.get("contacts", [])
+        if not isinstance(contacts_data, list):
             raise ValueError("Storage payload is corrupted.")
-        return contacts
 
+        try:
+            return contacts_data
+        except TypeError:
+            raise ValueError("Storage data does not match Contact model.")
+
+    
     def _save_contacts(self, contacts: List[Contact]) -> None:
-        self.storage.save(StoragePayload(contacts=contacts))
+       contacts_dict = [contact.__dict__ for contact in contacts]
+       self.storage.save(StoragePayload(contacts=contacts_dict))
 
     def _find_index(self, contacts: List[Contact], ident: str) -> Optional[int]:
         needle = ident.strip()
@@ -151,10 +157,10 @@ class ContactService:
         idx = self._find_index(contacts, ident)
         if idx is None:
             raise ValueError(f"Contact '{ident}' not found.")
+        
         entry = contacts[idx]
-        if not isinstance(entry, dict):
-            raise ValueError("Stored contact is corrupted: entry must be a mapping.")
-        return Contact(**entry)
+
+        return entry
 
     def add(
         self,
@@ -195,6 +201,12 @@ class ContactService:
         prompt: PromptFn,
         prompt_sequence: PromptSequenceFn,
     ) -> None:
+        """Interactively prompt the user for contact fields and create a contact.
+        Parameters
+        - console: Rich `Console` used to print feedback to the user.
+        - prompt: callable used to request a single string value from the user.
+        - prompt_sequence: callable used to request a list of values (comma-separated).
+        """
         name = prompt("Name: ", required=True)
         address = prompt("Address (optional): ")
         birthday = prompt("Birthday YYYY-MM-DD (optional): ")
@@ -211,7 +223,6 @@ class ContactService:
         console.print("[bold green]Contact created successfully[/]")
         console.print(asdict(contact))
 
-    # TODO: Olesia Baliuha - test please
     def list(
         self,
         sort_field: Optional[str] = None,
@@ -290,32 +301,72 @@ class ContactService:
             title="Your Contacts", show_lines=True, header_style="bold magenta"
         )
         table.add_column("Name", style="bold cyan")
+        table.add_column("Address", style="dim")
         table.add_column("Birthday", justify="center")
         table.add_column("Phones", style="dim")
         table.add_column("Emails", style="dim")
+        table.add_column("Created At", justify="center", style="dim")
+        table.add_column("Updated At", justify="center", style="dim")
 
-        should_congratulate = contacts[0].congrats_date != None
+        should_congratulate = (
+            hasattr(contacts[0], 'congrats_date') and 
+            contacts[0].congrats_date is not None
+        )
         if should_congratulate:
             table.add_column("Congrats Date", justify="center")
 
         for contact in contacts:
+            created_date = ""
+            updated_date = ""
+            
+            if contact.created_at:
+                try:
+                    dt = datetime.fromisoformat(contact.created_at.replace("Z", "+00:00"))
+                    created_date = dt.strftime('%Y-%m-%d %H:%M')
+                except (ValueError, AttributeError):
+                    created_date = contact.created_at
+                    
+            if contact.updated_at:
+                try:
+                    dt = datetime.fromisoformat(contact.updated_at.replace("Z", "+00:00"))
+                    updated_date = dt.strftime('%Y-%m-%d %H:%M')
+                except (ValueError, AttributeError):
+                    updated_date = contact.updated_at
+            
             row = [
-                contact.name,
-                contact.birthday,
-                ", ".join(contact.phones),
-                ", ".join(contact.emails),
+                contact.name or "",
+                contact.address or "",
+                contact.birthday or "",
+                ", ".join(contact.phones) if contact.phones else "",
+                ", ".join(contact.emails) if contact.emails else "",
+                created_date,
+                updated_date,
             ]
             if should_congratulate:
-                row.append(contact.congrats_date)
+                congrats_date = getattr(contact, 'congrats_date', None)
+                if congrats_date:
+                    if hasattr(congrats_date, 'strftime'):
+                        row.append(congrats_date.strftime('%Y-%m-%d'))
+                    else:
+                        row.append(str(congrats_date))
+                else:
+                    row.append('N/A')
             table.add_row(*row)
 
         console.print(table)
 
     def handle_list(self, console: Console, prompt: PromptFn) -> None:
+        """
+        Handle user interaction for listing contacts with optional filters.
+        """
         lookup_days = prompt(
             "Number of days to lookup upcoming birthdays (leave blank to list all): "
         )
+        
+        # Show available sorting options
+        console.print("[bold cyan]Available sort fields:[/] name, address, birthday, created_at, updated_at")
         sort_field = prompt("Field to sort output (optional): ")
+        
         contacts = self.list(sort_field, lookup_days)
         self.__pretty_print(console, contacts)
 
@@ -333,7 +384,6 @@ class ContactService:
 
         for entry in contacts:
             is_match = False
-
             name = entry.name
             if isinstance(name, str) and query in name.casefold():
                 is_match = True
@@ -360,10 +410,7 @@ class ContactService:
                             break
 
             if is_match:
-                try:
-                    found_contacts.append(entry)
-                except Exception:
-                    pass
+                found_contacts.append(entry)
 
         return found_contacts
 
@@ -395,7 +442,7 @@ class ContactService:
 
         for field, normalized_value in (
             ("address", self._clean_optional_string(contact.address, "address")),
-            ("birthday", self._normalize_and_validate_birthday(contact.birthday)),
+            ("birthday", self._normalize_and_validate_birthday(contact.birthday, "birthday")),
         ):
             current_value = getattr(entry, field, "")
             if current_value is not None and not isinstance(current_value, str):
@@ -407,7 +454,7 @@ class ContactService:
 
         for field, normalized_list in (
             ("phones", self._normalize_and_validate_phones(contact.phones)),
-            ("emails", self._normalize_and_validate_emails(contact.emails)),
+            ("emails", self._normalize_and_validate_emails(contact.emails))
         ):
             current_value = getattr(entry, field, "")
             if current_value is None:
@@ -429,7 +476,6 @@ class ContactService:
         if not pending_changes:
             raise ValueError("No changes detected.")
 
-        # TODO: Valsyl please test
         for field, value in pending_changes.items():
             setattr(entry, field, value)
 
@@ -439,7 +485,7 @@ class ContactService:
         return entry
 
     def handle_find(self, console: Console, prompt: PromptFn) -> None:
-        query = prompt("Enter search query: ", required=True)
+        query = prompt("Enter search query, \n(type some entry in Names,Address,Phones,Emails): ", required=True)
         if not query:
             console.print("[bold red]Search query cannot be empty.[/]")
             return
@@ -455,6 +501,11 @@ class ContactService:
         prompt: PromptFn,
         prompt_sequence: PromptSequenceFn,
     ) -> None:
+        """Interactively collect updated fields and apply them to a contact.
+        Prompts for an identifier (id or unique name), then asks the user for
+        fields to change. If changes are provided, calls :meth:`edit` and
+        displays the updated contact.
+        """
         ident = prompt("Identifier (id or unique name): ", required=True) or ""
         contact = self.get(ident)
         has_updates = False
@@ -509,6 +560,10 @@ class ContactService:
         return True
 
     def handle_delete(self, console: Console, prompt: PromptFn) -> None:
+        """Prompt for an identifier and delete the corresponding contact.
+        Reads a contact id or name and attempts to delete it. Prints a
+        success or failure message depending on whether a contact was removed.
+        """
         ident = prompt("Name or Id: ", required=True)
         if self.delete(ident or ""):
             console.print("[bold green]Contact deleted successfully[/]")
